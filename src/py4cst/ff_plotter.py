@@ -4,6 +4,7 @@ from typing import Any
 from matplotlib.axes import Axes
 from matplotlib.cm import ScalarMappable
 from matplotlib.figure import Figure
+from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
 import numpy as np
@@ -11,6 +12,23 @@ import numpy as np
 
 DEFAULT_ZOOM = 1.2
 DEFAULT_COLORMAP = "turbo"
+
+# Color bands of the CST farfield plot, from the lowest to the highest value
+CST_COLORMAP = mcolors.ListedColormap(
+    [
+        "#0000ff", "#001cff", "#003cff", "#005cff", "#007cff", "#009cff", "#00bcff",
+        "#00dcff", "#00fcff", "#00ffee", "#00ffda", "#00ffc7", "#00ffb4", "#00ff89",
+        "#00ff5c", "#00ff30", "#00ff03", "#2aff00", "#57ff00", "#84ff00", "#b0ff00",
+        "#c5ff00", "#d8ff00", "#ebff00", "#feff00", "#ffe000", "#ffc000", "#ffa000",
+        "#ff8000", "#ff6000", "#ff4000", "#ff2000", "#ff0000",
+    ],
+    name="cst_farfield",
+)
+# Shading of the CST farfield plot, fitted to an image exported from CST
+CST_AMBIENT = 0.627
+CST_DIFFUSE = 0.231
+
+STYLES = ("default", "cst")
 
 
 @dataclass
@@ -31,16 +49,68 @@ class PlotBounds:
         )
 
 
+class _ShadedSurface(Poly3DCollection):
+    """Surface lit from the camera. It is shaded again whenever the view changes."""
+
+    def __init__(self, faces: np.ndarray, colors: np.ndarray, **kwargs: Any) -> None:
+        self._base_colors = colors
+        self._normals = self._get_unit_normals(faces)
+        self._shaded_view = None
+        super().__init__(faces, facecolors=colors, edgecolors=colors, **kwargs)
+
+    def do_3d_projection(self) -> float:
+        view = (self.axes.elev, self.axes.azim)
+        if view != self._shaded_view:
+            self._shaded_view = view
+            colors = self._get_shaded_colors(*view)
+            self.set_facecolor(colors)
+            self.set_edgecolor(colors)
+        return super().do_3d_projection()
+
+    def _get_shaded_colors(self, elev_deg: float, azim_deg: float) -> np.ndarray:
+        elev, azim = np.deg2rad(elev_deg), np.deg2rad(azim_deg)
+        to_camera = np.array(
+            [np.cos(elev) * np.cos(azim), np.cos(elev) * np.sin(azim), np.sin(elev)]
+        )
+        brightness = CST_AMBIENT + CST_DIFFUSE * np.abs(self._normals @ to_camera)
+        colors = self._base_colors.copy()
+        colors[:, :3] *= brightness[:, None]
+        return colors
+
+    @staticmethod
+    def _get_unit_normals(faces: np.ndarray) -> np.ndarray:
+        # The diagonals also work for faces with two identical corners (at the poles)
+        normals = np.cross(faces[:, 2] - faces[:, 0], faces[:, 3] - faces[:, 1])
+        lengths = np.linalg.norm(normals, axis=1, keepdims=True)
+        # Faces with no area are invisible, their normals stay zero
+        return np.divide(normals, lengths, out=np.zeros_like(normals), where=lengths > 0)
+
+
 class FarFieldPlotter:
+    """
+    Plots farfields in 3D.
+
+    The style "cst" imitates the farfield plot of CST Studio Suite: 33 flat color bands, shading
+    by the view direction, thin reference circles and matching color bar ticks. The view can be
+    changed at any time using ax.view_init().
+    """
+
     def __init__(
         self,
         *,
         fig: Figure | None = None,
         ax: Axes | None = None,
-        colormap: str = DEFAULT_COLORMAP,
+        colormap: str | mcolors.Colormap | None = None,
         zoom: float = DEFAULT_ZOOM,
+        style: str = "default",
     ) -> None:
+        if style not in STYLES:
+            raise ValueError(f"Unknown style '{style}', use one of {STYLES}.")
+
         self.fig, self.ax = self._resolve_figure_and_axes(fig, ax)
+        self.style = style
+        if colormap is None:
+            colormap = CST_COLORMAP if style == "cst" else DEFAULT_COLORMAP
         self.colormap = colormap
         self.bounds = PlotBounds.from_zoom(zoom)
 
@@ -93,7 +163,7 @@ class FarFieldPlotter:
         phi_deg: np.ndarray,
         *,
         units: str | None = None,
-        colormap: str | None = None,
+        colormap: str | mcolors.Colormap | None = None,
     ) -> Any:
         e_mag = np.asarray(e_mag)
         theta_deg = np.asarray(theta_deg)
@@ -101,7 +171,10 @@ class FarFieldPlotter:
         e_mag, phi_deg = self._close_phi_seam(e_mag, phi_deg)
         radius = e_mag - np.min(e_mag)
 
-        self._draw_reference_circles()
+        if self.style == "cst":
+            self._draw_reference_circles(radius=1.0, linewidth=0.8)
+        else:
+            self._draw_reference_circles()
         self._draw_xyz_axes()
 
         return self._draw_surface(
@@ -121,7 +194,7 @@ class FarFieldPlotter:
         dyn_range: float,
         *,
         units: str | None = None,
-        colormap: str | None = None,
+        colormap: str | mcolors.Colormap | None = None,
     ) -> Any:
         field_db = self._field_to_db(
             np.abs(field),
@@ -147,7 +220,7 @@ class FarFieldPlotter:
         phi_deg: np.ndarray,
         radius: np.ndarray,
         units: str | None,
-        colormap: str,
+        colormap: str | mcolors.Colormap,
     ) -> Any:
         phi_grid, theta_grid = np.meshgrid(phi_deg, theta_deg)
 
@@ -166,28 +239,13 @@ class FarFieldPlotter:
             normalized_radius,
         )
 
-        surface = self.ax.plot_surface(
-            x,
-            y,
-            z,
-            cmap=colormap,
-            edgecolor="none",
-            rstride=1,
-            cstride=1,
-            antialiased=True,
-            linewidth=0,
-            zorder=0.5,
-        )
-
-        # plot_surface colors faces by their z coordinate, use the mean field value instead
         face_values = (
             values[:-1, :-1] + values[1:, :-1] + values[:-1, 1:] + values[1:, 1:]
         ) / 4.0
-        surface.set_array(face_values.ravel())
-        surface.set_clim(float(np.min(values)), float(np.max(values)))
-        # Cover the seams between faces, which PDF viewers show as mesh lines
-        surface.set_edgecolor("face")
-        surface.set_linewidth(0.3)
+        if self.style == "cst":
+            surface = self._add_shaded_surface(x, y, z, values, face_values, colormap)
+        else:
+            surface = self._add_default_surface(x, y, z, values, face_values, colormap)
 
         self.ax.set_aspect("equal")
         self.ax.set_axis_off()
@@ -209,17 +267,81 @@ class FarFieldPlotter:
 
         return surface
 
+    def _add_default_surface(
+        self,
+        x: np.ndarray,
+        y: np.ndarray,
+        z: np.ndarray,
+        values: np.ndarray,
+        face_values: np.ndarray,
+        colormap: str | mcolors.Colormap,
+    ) -> Any:
+        surface = self.ax.plot_surface(
+            x,
+            y,
+            z,
+            cmap=colormap,
+            edgecolor="none",
+            rstride=1,
+            cstride=1,
+            antialiased=True,
+            linewidth=0,
+            zorder=0.5,
+        )
+
+        # plot_surface colors faces by their z coordinate, use the field value instead
+        surface.set_array(face_values.ravel())
+        surface.set_clim(float(np.min(values)), float(np.max(values)))
+        # Cover the seams between faces, which PDF viewers show as mesh lines
+        surface.set_edgecolor("face")
+        surface.set_linewidth(0.3)
+
+        return surface
+
+    def _add_shaded_surface(
+        self,
+        x: np.ndarray,
+        y: np.ndarray,
+        z: np.ndarray,
+        values: np.ndarray,
+        face_values: np.ndarray,
+        colormap: str | mcolors.Colormap,
+    ) -> Any:
+        points = np.stack((x, y, z), axis=-1)
+        faces = np.stack(
+            (points[:-1, :-1], points[1:, :-1], points[1:, 1:], points[:-1, 1:]),
+            axis=2,
+        ).reshape(-1, 4, 3)
+
+        norm = mcolors.Normalize(float(np.min(values)), float(np.max(values)))
+        colors = plt.get_cmap(colormap, CST_COLORMAP.N)(norm(face_values.ravel()))
+        surface = _ShadedSurface(faces, colors, linewidths=0.3, zorder=0.5)
+        self.ax.add_collection3d(surface)
+        self.ax.auto_scale_xyz(x, y, z, had_data=True)
+
+        return surface
+
     def _add_colorbar(
         self,
         values: np.ndarray,
         *,
-        colormap: str,
+        colormap: str | mcolors.Colormap,
         units: str | None,
     ) -> None:
         value_min = float(np.min(values))
         value_max = float(np.max(values))
 
-        cmap = plt.get_cmap(colormap, 10)
+        if self.style == "cst":
+            num_colors = CST_COLORMAP.N
+            step = (value_max - value_min) / num_colors
+            ticks = [value_min] + [value_max - k * step for k in range(25, -1, -5)]
+            tick_format = "%.3g"
+        else:
+            num_colors = 10
+            ticks = np.linspace(value_min, value_max, num_colors)
+            tick_format = None
+
+        cmap = plt.get_cmap(colormap, num_colors)
         norm = mcolors.Normalize(
             vmin=value_min,
             vmax=value_max,
@@ -233,7 +355,8 @@ class FarFieldPlotter:
         colorbar = self.fig.colorbar(
             mappable=mappable,
             ax=self.ax,
-            ticks=np.linspace(value_min, value_max, 10),
+            ticks=ticks,
+            format=tick_format,
             shrink=0.55,
             pad=0.0,
             anchor=(-1.0, 0.5),
@@ -245,6 +368,7 @@ class FarFieldPlotter:
     def _draw_reference_circles(
         self,
         radius: float = 1.05,
+        linewidth: float = 2.0,
     ) -> None:
         angles = np.linspace(0.0, 2.0 * np.pi, 360)
 
@@ -252,9 +376,9 @@ class FarFieldPlotter:
         b = radius * np.sin(angles)
         zero = np.zeros_like(angles)
 
-        self.ax.plot(a, b, zero, linewidth=2, color="b", zorder=0)
-        self.ax.plot(zero, a, b, linewidth=2, color="r", zorder=0)
-        self.ax.plot(b, zero, a, linewidth=2, color="g", zorder=0)
+        self.ax.plot(a, b, zero, linewidth=linewidth, color="b", zorder=0)
+        self.ax.plot(zero, a, b, linewidth=linewidth, color="r", zorder=0)
+        self.ax.plot(b, zero, a, linewidth=linewidth, color="g", zorder=0)
 
     def _draw_xyz_axes(
         self,
