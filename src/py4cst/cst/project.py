@@ -260,7 +260,7 @@ class Project(IProject, IVBAProvider):
         self.native_obj.save(path, include_results, allow_overwrite)
 
     def get_modeler(self) -> Modeler:
-        return None if self.native_obj.modeler is None else Modeler(self.native_obj.modeler)
+        return None if self.native_obj.model3d is None else Modeler(self.native_obj.model3d)
 
     def get_schematic(self) -> Schematic:
         return None if self.native_obj.schematic is None else Schematic(self.native_obj.schematic)

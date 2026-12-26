@@ -4,8 +4,8 @@ from typing import Union
 
 class ResultModule:
     class ItemFilter(Enum):
-        ZERO_D = '0D'
-        ONE_D = '1D'
+        # CST has no separate filters for 0D and 1D results
+        ZERO_D_ONE_D = '0D/1D'
 
     def __init__(self, native_obj) -> None:
         self.native_obj = native_obj

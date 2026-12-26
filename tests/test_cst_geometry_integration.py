@@ -286,6 +286,23 @@ class CSTGeometryTests(unittest.TestCase):
             self.assertEqual(Path(reopened.get_file_name()).name, path.name)
             reopened.close()
 
+    def test_modeler_gives_no_deprecation_warning(self):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            self.assertIsNotNone(self.project.get_modeler())
+
+    def test_result_filter_is_accepted(self):
+        import tempfile
+        from py4cst.cst import ResultModule, Results
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "results.cst")
+            other = self.interface.new_microwave_studio_project()
+            other.save(str(path))
+            other.close()
+            items = Results(str(path)).get_3d().get_tree_items(ResultModule.ItemFilter.ZERO_D_ONE_D)
+            self.assertIsInstance(items, list)
+
     def test_material_and_brick_defaults_rebuild(self):
         from py4cst.cst.wrappers import Material
         from py4cst import material_utils

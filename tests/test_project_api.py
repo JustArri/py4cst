@@ -8,7 +8,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from py4cst import installation_util, material_library
-from py4cst.cst import Project, VBATypeName
+from py4cst.cst import Project, ResultModule, VBATypeName
 
 
 class NativeModeler:
@@ -47,7 +47,7 @@ class NativeDesignEnvironment:
 
 class NativeProject:
     def __init__(self, message=""):
-        self.modeler = NativeModeler()
+        self.model3d = NativeModeler()
         self.schematic = NativeSchematic(self)
         self.events = []
         self.design_environment = NativeDesignEnvironment(self)
@@ -83,20 +83,20 @@ class ProjectTests(unittest.TestCase):
                 with self.subTest(method=method, quiet=quiet):
                     getattr(self.make(quiet=quiet), method)()
                     self.assertIn(f"RebuildOnParametricChange({full}, {not quiet})",
-                                  self.native.modeler.vba[-1])
+                                  self.native.model3d.vba[-1])
 
     def test_image_export_runs_in_schematic(self):
         # The modeler doesn't know ExportImageToFile
         path = os.path.abspath("plot.png")
         self.make().export_image_to_file("plot.png", 800, 600)
-        self.assertEqual(self.native.modeler.vba, [])
+        self.assertEqual(self.native.model3d.vba, [])
         self.assertEqual(self.native.schematic.vba, [
             f'sub main\nExportImageToFile("{path}", 800, 600)\nend sub'])
         self.assertEqual(self.native.events, ["export"])
 
     def test_clipboard_export_runs_in_schematic(self):
         self.make().export_image_to_clipboard(800, 600)
-        self.assertEqual(self.native.modeler.vba, [])
+        self.assertEqual(self.native.model3d.vba, [])
         self.assertEqual(self.native.schematic.vba, [
             "sub main\nExportImageToClipboard(800, 600)\nend sub"])
 
@@ -111,14 +111,14 @@ class ProjectTests(unittest.TestCase):
     def test_macro_paths_are_returned(self):
         self.assertEqual(self.make("C:\\Macros").get_macro_path(), "C:\\Macros")
         self.assertEqual(self.make("C:\\Macros").get_macro_path_from_index(1), "C:\\Macros")
-        self.assertIn("ReportInformation(GetMacroPathFromIndex(1)", self.native.modeler.vba[-1])
+        self.assertIn("ReportInformation(GetMacroPathFromIndex(1)", self.native.model3d.vba[-1])
         self.assertEqual(self.make("2").get_number_of_macro_paths(), 2)
 
     def test_list_query_joins_the_array_in_vba(self):
         result = self.make("1.5;-2;3e-3").query_method_list("FarfieldPlot", "GetList", "radius")
         self.assertEqual(result, ["1.5", "-2", "3e-3"])
-        self.assertIn('r = FarfieldPlot.GetList("radius")', self.native.modeler.vba[-1])
-        self.assertIn("ReportInformation(s)", self.native.modeler.vba[-1])
+        self.assertIn('r = FarfieldPlot.GetList("radius")', self.native.model3d.vba[-1])
+        self.assertIn("ReportInformation(s)", self.native.model3d.vba[-1])
         self.assertEqual(self.make("").query_method_list("FarfieldPlot", "GetList", "radius"), [])
 
 
@@ -126,14 +126,14 @@ class ProjectTests(unittest.TestCase):
         project = self.make('text')
         escaped = '"say {0}hi{0}"'.format('"'*2)
         project.invoke_function("F", 'say "hi"')
-        self.assertIn(f"F({escaped})", self.native.modeler.vba[-1])
+        self.assertIn(f"F({escaped})", self.native.model3d.vba[-1])
         project.invoke_method("Obj", "M", 'say "hi"', 1, True)
-        self.assertIn(f"Obj.M({escaped}, 1, True)", self.native.modeler.vba[-1])
+        self.assertIn(f"Obj.M({escaped}, 1, True)", self.native.model3d.vba[-1])
         project.query_method_t("Obj", "M", VBATypeName.String, 'say "hi"')
-        self.assertIn(f"r = Obj.M({escaped})", self.native.modeler.vba[-1])
+        self.assertIn(f"r = Obj.M({escaped})", self.native.model3d.vba[-1])
         generator = project.get_history_list_generator()
         generator.invoke_method("Obj", "M", 'say "hi"', 2)
-        self.assertEqual(self.native.modeler.history_code[-1], f"Obj.M({escaped}, 2)")
+        self.assertEqual(self.native.model3d.history_code[-1], f"Obj.M({escaped}, 2)")
 
     def test_text_with_commas_survives_multi_value_queries(self):
         V = VBATypeName
@@ -145,14 +145,14 @@ class ProjectTests(unittest.TestCase):
                 separator = re.search(r'ReportInformation\(r & "(.*?)" & var0', code).group(1)
                 native.message = separator.join(["True", "a, b", "1.5"])
                 return True
-            self.native.modeler._execute_vba_code = answer
+            self.native.model3d._execute_vba_code = answer
             self.assertEqual(call(project), (True, "a, b", 1.5))
 
     def test_lock_works_with_and_without_flag(self):
         project = self.make()
         for args, expected in (((), True), ((True,), True), ((False,), False)):
             project.lock(*args)
-            self.assertIn(f"SetLock({expected})", self.native.modeler.vba[-1])
+            self.assertIn(f"SetLock({expected})", self.native.model3d.vba[-1])
 
 
 class HistoryTitleTests(unittest.TestCase):
@@ -163,7 +163,7 @@ class HistoryTitleTests(unittest.TestCase):
             generator.cache_method("Brick", "Create")
             generator.flush_cache("Create Brick")
             generator.invoke_method("Component", "New", "cell")
-        titles = native.modeler.history
+        titles = native.model3d.history
         self.assertEqual(len(set(titles)), 6)
         for title in titles[::2]:
             self.assertRegex(title, r"^Create Brick:0 \[[0-9a-f]{6}\]$")
@@ -176,15 +176,32 @@ class HistoryTitleTests(unittest.TestCase):
         for _ in range(2):
             generator.cache_method("Brick", "Create")
             generator.flush_cache("Create Brick")
-        first, second = native.modeler.history
+        first, second = native.model3d.history
         self.assertEqual(first.replace(":0 ", ":1 "), second)
+
+
+class ModelerTests(unittest.TestCase):
+    def test_modeler_comes_from_model3d(self):
+        native = NativeProject()  # has no "modeler", which CST deprecated
+        self.assertIs(Project(native, QuietMode(True)).get_modeler().native_obj, native.model3d)
+        native.model3d = None
+        self.assertIsNone(Project(native, QuietMode(True)).get_modeler())
+
+
+class ResultModuleTests(unittest.TestCase):
+    def test_tree_item_filter_uses_the_value_cst_accepts(self):
+        native = mock.Mock()
+        module = ResultModule(native)
+        for item_filter in (ResultModule.ItemFilter.ZERO_D_ONE_D, "0D/1D"):
+            module.get_tree_items(item_filter)
+            native.get_tree_items.assert_called_with("0D/1D")
 
 
 class ArchiveTests(unittest.TestCase):
     def test_archive_is_sent_to_the_schematic(self):
         native = NativeProject()
         Project(native, QuietMode(True)).store_in_archive("a.cst", keep_farfield_data=False)
-        self.assertEqual(native.modeler.vba, [])
+        self.assertEqual(native.model3d.vba, [])
         self.assertEqual(native.schematic.vba, [
             f'sub main\nStoreInArchive("{os.path.abspath("a.cst")}", True, True, False, False)'
             '\nend sub'])
