@@ -30,8 +30,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Arri0/py4cst"
-Repository = "https://github.com/Arri0/py4cst"
+Homepage = "https://github.com/JustArri/py4cst"
+Repository = "https://github.com/JustArri/py4cst"
 
 [project.optional-dependencies]
 dev = [
