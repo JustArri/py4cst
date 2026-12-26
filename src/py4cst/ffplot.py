@@ -89,6 +89,10 @@ def _draw_3d_plot(
     surf = ax.plot_surface(
         x, y, z, cmap=colormap, edgecolor='none', rstride=1, cstride=1, alpha=None,
         antialiased=True, zorder=0.5, linewidth=0)
+    # plot_surface colors faces by their z coordinate, use the mean field value instead
+    face_values = (e_mag[:-1, :-1] + e_mag[1:, :-1] + e_mag[:-1, 1:] + e_mag[1:, 1:])/4.0
+    surf.set_array(face_values.ravel())
+    surf.set_clim(e_mag.min(), e_mag.max())
     ax.set_aspect('equal')
     ax.axis('off')
     ax.grid(visible=False)

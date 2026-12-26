@@ -179,6 +179,13 @@ class FarFieldPlotter:
             zorder=0.5,
         )
 
+        # plot_surface colors faces by their z coordinate, use the mean field value instead
+        face_values = (
+            values[:-1, :-1] + values[1:, :-1] + values[:-1, 1:] + values[1:, 1:]
+        ) / 4.0
+        surface.set_array(face_values.ravel())
+        surface.set_clim(float(np.min(values)), float(np.max(values)))
+
         self.ax.set_aspect("equal")
         self.ax.set_axis_off()
         self.ax.grid(False)
