@@ -1,10 +1,12 @@
+from . import installation_util
 from .cst import Project
 import os.path
 from typing import Optional
 import os.path
 
 def get_win_library_path(cst_version: int) -> str:
-    return f'C:\\Program Files (x86)\\CST Studio Suite {cst_version}\\Library\\Materials'
+    return os.path.join(
+        installation_util.get_win_install_path(cst_version), 'Library', 'Materials')
 
 def get_default_win_material_path(cst_version: int, mat_name: str) -> str:
     return os.path.join(get_win_library_path(cst_version), f'{mat_name}.mtd')

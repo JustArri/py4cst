@@ -52,6 +52,15 @@ Added VBA mappings. VBA wrappers are now generated automatically from TOML files
 
 Check the *examples* directory.
 
+## Choosing the CST version
+
+By default, py4cst uses the newest installed CST Studio Suite that supports your Python version. For example, CST 2024 supports Python up to 3.11 and CST 2027 supports Python 3.10 to 3.14. To use a specific version, pass its year or its installation directory:
+
+```python
+ifc = Interface(2024)
+ifc = Interface(r'C:\Program Files\CST Studio Suite 2027')
+```
+
 ## Geometry history
 
 See [geometry history policy and CST verification](docs/geometry_history.md) for

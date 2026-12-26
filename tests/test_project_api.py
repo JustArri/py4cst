@@ -7,7 +7,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from py4cst import installation_util
+from py4cst import installation_util, material_library
 from py4cst.cst import Project, VBATypeName
 
 
@@ -186,11 +186,73 @@ class InstallationTests(unittest.TestCase):
             for name in ("CST Studio Suite 2023", "CST Studio Suite 2024",
                          "CST Studio Suite 2025 SP1", "CST Studio Suite Docs", "Other"):
                 Path(root, name).mkdir()
-            with mock.patch.object(installation_util, "get_win_install_parent_path",
-                                   return_value=root):
+            with mock.patch.object(installation_util, "get_win_install_parent_paths",
+                                   return_value=(root,)):
                 self.assertEqual(sorted(installation_util.find_win_installed_versions()),
                                  [2023, 2024])
                 self.assertEqual(installation_util.get_win_latest_installed_version(), 2024)
+
+    def make_installations(self, *installations):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        parents = tuple(str(Path(root.name, name)) for name in ("x86", "x64", "missing"))
+        for parent, version, pythons in installations:
+            amd64 = Path(root.name, parent, f"CST Studio Suite {version}", "AMD64")
+            (amd64 / "python_cst_libraries").mkdir(parents=True)
+            for python in pythons:
+                (amd64 / f"_cst_interface.cp{python}-win_amd64.pyd").touch()
+        patcher = mock.patch.object(
+            installation_util, "get_win_install_parent_paths", return_value=parents)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return parents
+
+    def loaded_path(self, version=None):
+        with mock.patch.object(sys, "path", []):
+            installation_util.load_win_cst_python_lib(version)
+            return sys.path
+
+    def test_both_program_files_folders_are_searched(self):
+        self.assertEqual(
+            [Path(path).name for path in installation_util.get_win_install_parent_paths()],
+            ["Program Files (x86)", "Program Files"])
+
+    def test_versions_and_materials_are_found_in_both_folders(self):
+        x86, x64, _ = self.make_installations(
+            ("x86", 2024, ()), ("x64", 2027, ()), ("x64", 2024, ()))
+        self.assertEqual(installation_util.find_win_installed_versions(), (2024, 2027))
+        self.assertEqual(installation_util.get_win_latest_installed_version(), 2027)
+        for version, parent in ((2024, x86), (2027, x64), (2023, x86)):
+            path = os.path.join(parent, f"CST Studio Suite {version}")
+            self.assertEqual(installation_util.get_win_install_path(version), path)
+            self.assertEqual(
+                material_library.get_default_win_material_path(version, "FR-4 (lossy)"),
+                os.path.join(path, "Library", "Materials", "FR-4 (lossy).mtd"))
+
+    def test_default_is_newest_version_that_supports_running_python(self):
+        x86, x64, _ = self.make_installations(
+            ("x86", 2023, ("39",)), ("x86", 2024, ("39", "310", "311")),
+            ("x64", 2027, ("310", "311", "312", "313", "314")))
+        for python, version, parent in (
+                ((3, 9), 2024, x86), ((3, 11), 2027, x64), ((3, 14), 2027, x64),
+                ((3, 1), 2027, x64), ((3, 15), 2027, x64)):
+            with self.subTest(python=python), \
+                    mock.patch.object(sys, "version_info", python):
+                self.assertEqual(installation_util.get_win_default_version(), version)
+                self.assertEqual(self.loaded_path(), [os.path.join(
+                    parent, f"CST Studio Suite {version}", "AMD64", "python_cst_libraries")])
+
+    def test_requested_version_overrides_default(self):
+        x86, x64, _ = self.make_installations(("x86", 2024, ()), ("x64", 2027, ()))
+        for version, parent in ((2024, x86), (2027, x64)):
+            self.assertEqual(self.loaded_path(version), [os.path.join(
+                parent, f"CST Studio Suite {version}", "AMD64", "python_cst_libraries")])
+
+    def test_missing_installation_is_reported(self):
+        self.make_installations()
+        self.assertEqual(installation_util.find_win_installed_versions(), ())
+        with self.assertRaisesRegex(RuntimeError, "No CST Studio Suite installation"):
+            self.loaded_path()
 
 
 if __name__ == "__main__":
