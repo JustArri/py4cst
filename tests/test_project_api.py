@@ -87,6 +87,13 @@ class ProjectTests(unittest.TestCase):
                     self.assertIn(f"RebuildOnParametricChange({full}, {not quiet})",
                                   self.native.model3d.vba[-1])
 
+    def test_solver_type_is_recorded_in_the_history(self):
+        for solver_type in (Project.SolverType.HF_FREQUENCY_DOMAIN, "HF Frequency Domain"):
+            self.make().set_solver_type(solver_type)
+            self.assertEqual(self.native.model3d.history_code,
+                             ['ChangeSolverType("HF Frequency Domain")'])
+            self.assertEqual(self.native.model3d.vba, [])
+
     def test_image_export_runs_in_schematic(self):
         # The modeler doesn't know ExportImageToFile
         path = os.path.abspath("plot.png")

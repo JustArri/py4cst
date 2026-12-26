@@ -248,7 +248,6 @@ args = [
 
 [[methods]]
 name = 'SetMeshExtendwidth'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
     { name = 'widths', type = 'float', dimension = 3 },
@@ -256,7 +255,6 @@ args = [
 
 [[methods]]
 name = 'SetMeshRefinement'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
     { name = 'active', type = 'bool' },
@@ -266,7 +264,6 @@ args = [
 [[methods]]
 name = 'SetMeshRefinement'
 py_name = 'activate_mesh_refinement'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
     { name = 'factor', type = 'float' },
@@ -276,7 +273,6 @@ vba_call_args = ['wire_name', true, 'factor']
 [[methods]]
 name = 'SetMeshRefinement'
 py_name = 'deactivate_mesh_refinement'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
 ]
@@ -284,7 +280,6 @@ vba_call_args = ['wire_name', false, 1.0]
 
 [[methods]]
 name = 'SetMeshVolumeRefinement'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
     { name = 'active', type = 'bool' },
@@ -294,7 +289,6 @@ args = [
 [[methods]]
 name = 'SetMeshVolumeRefinement'
 py_name = 'activate_mesh_volume_refinement'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
     { name = 'factor', type = 'float' },
@@ -304,7 +298,6 @@ vba_call_args = ['wire_name', true, 'factor']
 [[methods]]
 name = 'SetMeshVolumeRefinement'
 py_name = 'deactivate_mesh_volume_refinement'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
 ]
@@ -312,7 +305,6 @@ vba_call_args = ['wire_name', false, 1.0]
 
 [[methods]]
 name = 'SetUseForSimulation'
-cache = true
 args = [
     { name = 'wire_name', type = 'str' },
     { name = 'flag', type = 'bool', default = true },

@@ -111,6 +111,7 @@ class CSTGeometryTests(unittest.TestCase):
             '.LineTo 10, 0\n.LineTo 10, 10\n.LineTo 0, 10\n.Create\nEnd With')
 
     def test_wire_mesh_settings_rebuild(self):
+        import tempfile
         from py4cst.cst.wrappers import Wire
         wire = Wire(self.project)
         wire.reset()
@@ -125,17 +126,26 @@ class CSTGeometryTests(unittest.TestCase):
         length = wire.get_length("w")
         self.assertGreater(length, 10)
         for call in (
-                lambda: wire.set_mesh_extendwidth("w", (1, 2, 3), flush_cache="a"),
-                lambda: wire.set_mesh_refinement("w", True, 2, flush_cache="b"),
-                lambda: wire.activate_mesh_refinement("w", 3, flush_cache="c"),
-                lambda: wire.deactivate_mesh_refinement("w", flush_cache="d"),
-                lambda: wire.set_mesh_volume_refinement("w", True, 2, flush_cache="e"),
-                lambda: wire.activate_mesh_volume_refinement("w", 3, flush_cache="f"),
-                lambda: wire.deactivate_mesh_volume_refinement("w", flush_cache="g"),
-                lambda: wire.set_use_for_simulation("w", False, flush_cache="h")):
+                lambda: wire.set_mesh_extendwidth("w", (1, 2, 3)),
+                lambda: wire.set_mesh_refinement("w", True, 2),
+                lambda: wire.activate_mesh_refinement("w", 3),
+                lambda: wire.deactivate_mesh_refinement("w"),
+                lambda: wire.set_mesh_volume_refinement("w", True, 2),
+                lambda: wire.activate_mesh_volume_refinement("w", 3),
+                lambda: wire.deactivate_mesh_volume_refinement("w"),
+                lambda: wire.set_use_for_simulation("w", False)):
             call()
         self.project.get_modeler().full_history_rebuild()
         self.assertAlmostEqual(wire.get_length("w"), length)
+        # The settings must not wait in the cache for the next create()
+        with tempfile.TemporaryDirectory() as folder:
+            self.project.save(os.path.join(folder, "wire.cst"))
+            history = Path(folder, "wire", "Model", "3D", "ModelHistory.json").read_text()
+            for command in ("SetMeshExtendwidth", "SetMeshRefinement", "SetMeshVolumeRefinement",
+                            "SetUseForSimulation"):
+                self.assertIn(f"Wire.{command}", history)
+            self.project.close()  # Unlocks the folder
+            self.setUp()
 
     def test_curve_points_and_segment_deletion(self):
         from py4cst.cst.wrappers import Curve
@@ -165,7 +175,8 @@ class CSTGeometryTests(unittest.TestCase):
 
     def test_unit_cell_and_floquet_port_settings(self):
         import math
-        from py4cst.cst.wrappers import Boundary, FloquetPort
+        from py4cst.cst import Project
+        from py4cst.cst.wrappers import Boundary, FDSolver, FloquetPort
         self.brick("cell", 0, 1)
         self.project.get_modeler().add_to_history(
             "Unit cell",
@@ -178,10 +189,19 @@ class CSTGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(boundary.get_unit_cells_distance_dir2(), 7)
         self.assertAlmostEqual(boundary.get_unit_cells_angle_deg(), 60)
         port = FloquetPort(self.project)
-        port.invoke_method("Reset")
-        port.invoke_method("Port", "Zmax")
+        port.reset()
+        port.prepare_port(FloquetPort.Position.Z_MIN)
+        port.prepare_port(FloquetPort.Position.Z_MAX)
         port.set_dialog_phi_rad(math.pi / 6)
         port.set_polarization_independent_of_phi_rad(math.pi / 6)
+        self.project.set_solver_type(Project.SolverType.HF_FREQUENCY_DOMAIN)
+        solver = FDSolver(self.project)
+        solver.reset_excitation_list()
+        for position in FDSolver.ExcitationPort:
+            solver.add_item_to_excitation_list(position, FDSolver.ExcitationMode.TE_0_0)
+        self.project.get_modeler().full_history_rebuild()
+        self.assertTrue(port.is_port_at_z_min() and port.is_port_at_z_max())
+        self.assertEqual(self.project.get_solver_type(), Project.SolverType.HF_FREQUENCY_DOMAIN)
 
     def test_discrete_port_properties_and_deletion(self):
         from py4cst.cst.wrappers import DiscretePort

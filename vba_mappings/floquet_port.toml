@@ -10,8 +10,8 @@ attribute = 'Optional'
 [[enums]]
 name = 'Position'
 values = [
-    { name = 'Z_MIN', value = 'zmin'},
-    { name = 'Z_MAX', value = 'zmax'},
+    { name = 'Z_MIN', value = 'Zmin'},
+    { name = 'Z_MAX', value = 'Zmax'},
 ]
 
 [[enums]]

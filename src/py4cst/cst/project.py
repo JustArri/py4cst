@@ -276,7 +276,8 @@ class Project(IProject, IVBAProvider):
 
     def set_solver_type(self, solver_type: Union[SolverType, str]):
         solver_type = str(getattr(solver_type, 'value', solver_type))
-        self.invoke_function('ChangeSolverType', solver_type)
+        # A history rebuild resets the solver type unless the history list sets it.
+        self.history_list_generator.invoke_method(None, 'ChangeSolverType', solver_type)
 
     def get_solver_type(self) -> SolverType:
         return Project.SolverType(self.query_function('GetSolverType'))

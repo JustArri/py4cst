@@ -89,6 +89,24 @@ class MappingMethodTests(unittest.TestCase):
                     else:
                         self.assertEqual(actual, expected)
 
+    def test_settings_of_existing_wires_are_recorded_at_once(self):
+        for method, args in (
+                ("set_mesh_extendwidth", ("w", (1, 2, 3))), ("set_mesh_refinement", ("w", True, 2)),
+                ("activate_mesh_refinement", ("w", 2)), ("deactivate_mesh_refinement", ("w",)),
+                ("set_mesh_volume_refinement", ("w", True, 2)),
+                ("activate_mesh_volume_refinement", ("w", 2)),
+                ("deactivate_mesh_volume_refinement", ("w",)), ("set_use_for_simulation", ("w",))):
+            with self.subTest(method=method):
+                p = Provider()
+                getattr(generated_class("wire")(p), method)(*args)
+                self.assertEqual([event[0] for event in p.events], ["history"])
+                self.assertEqual(p.history.history, [])
+
+    def test_floquet_port_names_use_the_spelling_cst_accepts(self):
+        for wrapper, enum in (("floquet_port", "Position"), ("fd_solver", "ExcitationPort")):
+            values = getattr(generated_class(wrapper), enum)
+            self.assertEqual([values.Z_MIN.value, values.Z_MAX.value], ["Zmin", "Zmax"])
+
     def test_individual_color_names_the_solid(self):
         p = Provider()
         Solid(p).set_use_individual_color("c:s", False)
