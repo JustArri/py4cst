@@ -1,0 +1,3 @@
+# Needed to generate the VBA wrappers when building from the source package
+graft vba_mappings
+include tools/generate_vba_wrappers.py
