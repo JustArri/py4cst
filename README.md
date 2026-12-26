@@ -4,6 +4,16 @@ This is a small python library that provides wrappers for CST Studio Suite pytho
 
 **Be aware the library in it's current state is highly untested and will change a lot even in it's core. Any contributions are welcome!**
 
+## Update 0.3.0
+
+Bug fixes in the VBA wrappers, farfield utilities, result readers and history list. Changes that can affect existing scripts:
+
+- The `py4cst.CST` package is now `py4cst.cst`; update your imports, e.g. `from py4cst.cst import Project`.
+- History list titles end with an ID that is unique to each `Project` object, e.g. `Create Brick:0 [3f9a1c]`.
+- Double quotes in text arguments are escaped automatically; do not double them yourself.
+- `MeshAdaption3D`: the methods for `Add1DResultStopCriterion` and `EnableLinearGrowthLimitation` are now `add_1d_result_stop_criterion` and `set_enable_linear_growth_limitation`.
+- `Project.lock(False)` now unlocks the project.
+
 ## Update 0.2.0
 
 Added VBA mappings. VBA wrappers are now generated automatically from TOML files, including documentation.
