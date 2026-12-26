@@ -104,7 +104,7 @@ cache = true
 args = [
     { name = 'value', type = 'float' },
 ]
-vba_call_args = ['value-273.15']
+vba_call_args = ['value + 273.15']
 
 [[methods]]
 name = 'SetT'

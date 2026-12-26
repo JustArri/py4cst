@@ -113,7 +113,7 @@ cache = true
 args = [
     { name = 'value', type = 'float' },
 ]
-vba_call_args = ['value-273.15']
+vba_call_args = ['value + 273.15']
 
 [[methods]]
 name = 'SetT'
@@ -306,6 +306,13 @@ args = [
 name = 'GetNextLumpedElementName'
 record_history = false
 py_name = 'get_next_name'
+return_type = { __retval__ = 'Boolean', name = 'String' }
+args = [
+    { name = 'name', type = '__retval__' },
+]
+return_value_description = 'name: str *on success* | None'
+python_return_type = 'Optional[str]'
+map_return_value = 'None if not __retval__[0] else __retval__[1]'
 
 [[methods]]
 name = 'Rename'

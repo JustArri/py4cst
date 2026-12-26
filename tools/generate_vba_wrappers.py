@@ -89,6 +89,7 @@ class WrapperGen:
         self.class_name = ''
         self.obj_name = ''
         self.save_history = True
+        self.method_names = set()
         self.add_import("..", "IVBAProvider")
         self.add_import("..", "VBAObjWrapper")
 
@@ -162,6 +163,7 @@ class WrapperGen:
 
     def _gen_methods(self, methods: List[Any]) -> str:
         lines = []
+        self.method_names = set()
         for i, method in enumerate(methods):
             id = f"methods[{i}]"
             method = check_dict(id, method)
@@ -180,6 +182,9 @@ class WrapperGen:
         else:
             py_name = check_identifier(f"{id}.py_name", py_name)
         id = f'{orig_id}:"{name}"/"{py_name}"'
+        if py_name in self.method_names:
+            raise ValueError(f"duplicate method: [{id}]")
+        self.method_names.add(py_name)
 
         method_id = id
 
@@ -188,7 +193,7 @@ class WrapperGen:
             override_class = check_str_identifier(f"{id}.override_class", override_class)
 
         known_dtypes = ["bool", "int", "float", "complex", "str"]
-        valid_ret_dtypes = ["bool", "int", "float", "str"]
+        valid_ret_dtypes = ["bool", "int", "float", "str", "list[float]"]
         valid_vba_types = [
             "Byte",
             "Integer",
@@ -571,6 +576,7 @@ class WrapperGen:
         else:
             if ret_dtype != "None":
                 method_dtype = "str" if ret_dtype_is_enum else ret_dtype
+                method_dtype = "float_list" if ret_dtype == "list[float]" else method_dtype
                 hl_method = f"query_method_{method_dtype}"
             else:
                 hl_method = "cache_method" if cache else ("record_method" if record_history else "invoke_method")

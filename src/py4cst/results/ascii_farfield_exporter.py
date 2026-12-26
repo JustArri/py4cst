@@ -116,4 +116,4 @@ class ASCIIFarfieldExporter:
         self.current_ffs = parser.get_farfields()[0]
 
     def __remove_duplicate_samples(self) -> None:
-        self.current_ffs.samples = self.current_ffs.samples[:,:-1,:]
+        self.current_ffs.remove_duplicate_phi_samples()

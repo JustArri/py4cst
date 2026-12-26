@@ -42,6 +42,10 @@ class VBAObjWrapper:
     def query_method_bool(self, name: str, *args: Union[str, int, float, bool]) -> bool:
         return self.query_method_str(name, *args) != 'False'
 
+    def query_method_float_list(
+            self, name: str, *args: Union[str, int, float, bool]) -> list[float]:
+        return [float(x) for x in self.vbap.query_method_list(self.native_obj_name, name, *args)]
+
     def query_method_t(
             self, name: str, return_type: Optional[VBATypeName],
             *args: Union[str, int, float, bool, VBATypeName]) -> tuple:

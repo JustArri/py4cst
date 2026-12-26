@@ -1,4 +1,5 @@
 from __future__ import annotations
+import copy
 import re
 from parse import parse
 import numpy as np
@@ -6,6 +7,7 @@ import numpy as np
 class Farfield:
     def __init__(self) -> None:
         self.samples = None # [theta_index,phi_index,component_index:0=theta/1=phi]
+        self.has_duplicate_phi = True # last phi column (360 deg) repeats the first one (0 deg)
         self.frequency = 0
         self.position = np.array([0., 0., 0.])
         self.z_axis = np.array([0., 0., 1.])
@@ -15,13 +17,20 @@ class Farfield:
         self.stimulated_power = 0
 
     def __add__(self, ff2: Farfield) -> Farfield:
-        new_ff = Farfield()
-        new_ff.set_samples(self.samples + ff2.samples)
-        return new_ff
+        return self._with_samples(self.samples + ff2.samples)
 
     def __sub__(self, ff2: Farfield) -> Farfield:
+        return self._with_samples(self.samples - ff2.samples)
+
+    def _with_samples(self, samples: np.ndarray) -> Farfield:
+        # Powers stay unset: those of a combined field can't be derived from its operands.
         new_ff = Farfield()
-        new_ff.set_samples(self.samples - ff2.samples)
+        new_ff.set_samples(samples)
+        new_ff.has_duplicate_phi = self.has_duplicate_phi
+        new_ff.set_frequency(self.frequency)
+        new_ff.set_position(copy.copy(self.position))
+        new_ff.set_z_axis(copy.copy(self.z_axis))
+        new_ff.set_x_axis(copy.copy(self.x_axis))
         return new_ff
 
     def __str__(self) -> str:
@@ -64,6 +73,13 @@ class Farfield:
     def init_samples_with_zeros(self, num_theta_samples: int, num_phi_samples: int) -> None:
         dim = (num_theta_samples, num_phi_samples, 2)
         self.samples = np.zeros(dim, dtype=np.complex128)
+        self.has_duplicate_phi = True
+
+    def remove_duplicate_phi_samples(self) -> None:
+        self._ensure_existing_samples()
+        if self.has_duplicate_phi:
+            self.samples = self.samples[:,:-1,:]
+            self.has_duplicate_phi = False
 
     def get_num_theta_samples(self) -> int:
         if self.samples is None:
@@ -103,13 +119,15 @@ class Farfield:
             return 0
         return self.samples.shape[1]
 
-    def get_phi_step_deg(self) -> float:
+    def _get_num_phi_intervals(self) -> int:
         self._ensure_existing_samples()
-        return 360/(self.get_num_phi_samples() - 1)
+        return self.get_num_phi_samples() - (1 if self.has_duplicate_phi else 0)
+
+    def get_phi_step_deg(self) -> float:
+        return 360/self._get_num_phi_intervals()
 
     def get_phi_step_rad(self) -> float:
-        self._ensure_existing_samples()
-        return 2*np.pi/(self.get_num_phi_samples() - 1)
+        return 2*np.pi/self._get_num_phi_intervals()
 
     def get_phi_at_index_deg(self, index: int) -> float:
         return self.get_phi_step_deg()*index
@@ -453,7 +471,13 @@ class Dumper:
     @staticmethod
     def _dump_ff_num_samples(ff: Farfield) -> str:
         templ = '// >> Total #phi samples, total #theta samples\n{n_phi} {n_theta}\n\n'
-        return templ.format(n_phi=ff.get_num_phi_samples(), n_theta=ff.get_num_theta_samples())
+        return templ.format(
+            n_phi=Dumper._get_num_dumped_phi_samples(ff), n_theta=ff.get_num_theta_samples())
+
+    @staticmethod
+    def _get_num_dumped_phi_samples(ff: Farfield) -> int:
+        # The file format covers 0 to 360 deg inclusive, so restore a removed last column.
+        return ff.get_num_phi_samples() + (0 if ff.has_duplicate_phi else 1)
 
     @staticmethod
     def _dump_ff_samples(ff: Farfield) -> str:
@@ -463,7 +487,7 @@ class Dumper:
     @staticmethod
     def _dump_ff_sample_vecs(ff: Farfield) -> str:
         res = ''
-        for phi_index in range(ff.get_num_phi_samples()):
+        for phi_index in range(Dumper._get_num_dumped_phi_samples(ff)):
             for theta_index in range(ff.get_num_theta_samples()):
                 res += Dumper._dump_sample_at(ff, phi_index, theta_index)
         return res
@@ -472,7 +496,7 @@ class Dumper:
     def _dump_sample_at(ff: Farfield, phi_index, theta_index):
         phi = ff.get_phi_at_index_deg(phi_index)
         theta = ff.get_theta_at_index_deg(theta_index)
-        field_vec = ff.get_sample_at(theta_index, phi_index)
+        field_vec = ff.get_sample_at(theta_index, phi_index % ff.get_num_phi_samples())
         e_theta = field_vec[0]
         e_phi = field_vec[1]
         templ = '{:>8.3f}  {:>8.3f} {:>16.8e} {:>16.8e} {:>15.8e} {:>16.8e}\n'

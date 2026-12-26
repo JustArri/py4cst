@@ -351,7 +351,7 @@ cache = true
 args = [
     { name = 'alpha', type = 'float' },
 ]
-vba_call_args = ['1.0 - alpha']
+vba_call_args = ['100*(1.0 - alpha)']
 
 [[methods]]
 name = 'Wireframe'
@@ -1815,13 +1815,6 @@ py_name = 'set_generalized_debye_non_lin_dependency'
 cache = true
 args = [
     { name = 'dependency', type = 'GeneralizedDebyeNonLinDep' },
-]
-
-[[methods]]
-name = 'SetMagnetostaticDepSourceField'
-cache = true
-args = [
-    { name = 'source_field', type = 'str' },
 ]
 
 [[methods]]

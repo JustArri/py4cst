@@ -1,0 +1,80 @@
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from py4cst import installation_util
+from py4cst.cst import Project
+
+
+class NativeModeler:
+    def __init__(self):
+        self.vba = []
+
+    def _execute_vba_code(self, code):
+        self.vba.append(code)
+        return True
+
+
+class NativeProject:
+    def __init__(self, message=""):
+        self.modeler = NativeModeler()
+        self.message = message
+
+    def get_messages(self):
+        return [{"text": self.message}]
+
+
+class QuietMode:
+    def __init__(self, quiet):
+        self.quiet = quiet
+
+    def is_in_quiet_mode(self):
+        return self.quiet
+
+
+class ProjectTests(unittest.TestCase):
+    def make(self, message="", quiet=True):
+        self.native = NativeProject(message)
+        return Project(self.native, QuietMode(quiet))
+
+    def test_rebuild_shows_message_box_only_outside_quiet_mode(self):
+        for method, full in (("rebuild_on_parametric_change", False),
+                             ("rebuild_fully_on_parametric_change", True)):
+            for quiet in (True, False):
+                with self.subTest(method=method, quiet=quiet):
+                    getattr(self.make(quiet=quiet), method)()
+                    self.assertIn(f"RebuildOnParametricChange({full}, {not quiet})",
+                                  self.native.modeler.vba[-1])
+
+    def test_macro_paths_are_returned(self):
+        self.assertEqual(self.make("C:\\Macros").get_macro_path(), "C:\\Macros")
+        self.assertEqual(self.make("C:\\Macros").get_macro_path_from_index(1), "C:\\Macros")
+        self.assertIn("ReportInformation(GetMacroPathFromIndex(1)", self.native.modeler.vba[-1])
+        self.assertEqual(self.make("2").get_number_of_macro_paths(), 2)
+
+    def test_list_query_joins_the_array_in_vba(self):
+        result = self.make("1.5;-2;3e-3").query_method_list("FarfieldPlot", "GetList", "radius")
+        self.assertEqual(result, ["1.5", "-2", "3e-3"])
+        self.assertIn('r = FarfieldPlot.GetList("radius")', self.native.modeler.vba[-1])
+        self.assertIn("ReportInformation(s)", self.native.modeler.vba[-1])
+        self.assertEqual(self.make("").query_method_list("FarfieldPlot", "GetList", "radius"), [])
+
+
+class InstallationTests(unittest.TestCase):
+    def test_folders_without_plain_version_are_ignored(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("CST Studio Suite 2023", "CST Studio Suite 2024",
+                         "CST Studio Suite 2025 SP1", "CST Studio Suite Docs", "Other"):
+                Path(root, name).mkdir()
+            with mock.patch.object(installation_util, "get_win_install_parent_path",
+                                   return_value=root):
+                self.assertEqual(sorted(installation_util.find_win_installed_versions()),
+                                 [2023, 2024])
+                self.assertEqual(installation_util.get_win_latest_installed_version(), 2024)
+
+
+if __name__ == "__main__":
+    unittest.main()

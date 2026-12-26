@@ -214,6 +214,17 @@ class Project(IProject, IVBAProvider):
                 res.append(cast_vba_value(res_parts[i], type_names[i]))
             return tuple(res)
 
+    def query_method_list(
+            self, object_name: str, function_name: str,
+            *args: Union[str, int, float, bool]) -> Optional[list[str]]:
+        modeler = self.get_modeler()
+        if modeler is None:
+            return None
+        else:
+            modeler.report_method_list(object_name, function_name, *args)
+            text = self.get_last_message_text()
+            return text.split(';') if text else []
+
     def get_quiet_mode_controller(self) -> IQuietModeController:
         return self.quiet_mode_controller
 
@@ -414,13 +425,13 @@ class Project(IProject, IVBAProvider):
         return self.query_function('GetTemplateAborted') != 'False'
 
     def get_macro_path(self) -> str:
-        return self.invoke_function('GetMacroPath')
+        return self.query_function('GetMacroPath')
 
     def get_macro_path_from_index(self, index: int) -> str:
-        return self.invoke_function('GetMacroPathFromIndex', index)
+        return self.query_function('GetMacroPathFromIndex', index)
 
     def get_number_of_macro_paths(self) -> int:
-        return int(self.invoke_function('GetNumberOfMacroPaths'))
+        return int(self.query_function('GetNumberOfMacroPaths'))
 
     def run_and_wait(self, command: str):
         self.invoke_function('RunAndWait', command)
@@ -521,12 +532,12 @@ class Project(IProject, IVBAProvider):
         self.invoke_function('Rebuild')
 
     def rebuild_on_parametric_change(self):
-        show_msg_box = self.interface.is_in_quiet_mode()
+        show_msg_box = not self.quiet_mode_controller.is_in_quiet_mode()
         full_rebuild = False
         self.invoke_function('RebuildOnParametricChange', full_rebuild, show_msg_box)
 
     def rebuild_fully_on_parametric_change(self):
-        show_msg_box = self.interface.is_in_quiet_mode()
+        show_msg_box = not self.quiet_mode_controller.is_in_quiet_mode()
         full_rebuild = True
         self.invoke_function('RebuildOnParametricChange', full_rebuild, show_msg_box)
 

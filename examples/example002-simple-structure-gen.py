@@ -24,7 +24,7 @@ gnd_l = 2*padding + patch_l
 units.set_geometry_unit(cst.units.GEOMETRY_MILLIMETER)
 
 # Prepare substrate material
-material_utils.prepare_simple_material(material, rel_permeability=3.0)
+material_utils.prepare_simple_material(material, rel_permitivity=3.0)
 material.set_name('Substrate')
 material.create()
 

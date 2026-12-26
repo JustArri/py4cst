@@ -351,12 +351,14 @@ args = [
 
 [[methods]]
 name = 'GetList'
+return_type = 'list[float]'
 args = [
     { name = 'field_component', type = 'ListFieldComponent' },
 ]
 
 [[methods]]
 name = 'GetListItem'
+return_type = 'float'
 args = [
     { name = 'index', type = 'int' },
     { name = 'field_component', type = 'ListFieldComponent' },
@@ -729,6 +731,7 @@ args = [{ name = 'flag', type = 'bool', default = true }]
 
 [[methods]]
 name = 'GetPhaseCenterResult'
+return_type = 'float'
 args = [
     { name = 'axis', type = 'Axis' },
     { name = 'mode', type = 'PhaseCenterMode' },

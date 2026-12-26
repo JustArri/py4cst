@@ -79,7 +79,7 @@ explicit direct exceptions are listed by Python name.
 | `eigenmode_solver` / `EigenmodeSolver` | yes | 0 | 0 | 15 | 26 | - |
 | `elliptical_cylinder` / `ECylinder` | yes | 17 | 1 | 0 | 0 | - |
 | `extrude` / `Extrude` | yes | 29 | 2 | 0 | 0 | - |
-| `farfield_plot` / `FarfieldPlot` | no (explicit) | 0 | 0 | 28 | 87 | - |
+| `farfield_plot` / `FarfieldPlot` | no (explicit) | 0 | 0 | 31 | 84 | - |
 | `farfield_source` / `FarfieldSource` | yes | 13 | 1 | 1 | 2 | - |
 | `fd_solver` / `FDSolver` | yes | 0 | 0 | 1 | 88 | `start`, `update_interpolation_settings`, `export_mor_solution` |
 | `field_source` / `FieldSource` | yes | 0 | 0 | 1 | 19 | - |
@@ -89,9 +89,9 @@ explicit direct exceptions are listed by Python name.
 | `ie_solver` / `IESolver` | yes | 0 | 0 | 0 | 23 | - |
 | `layer_stacking` / `LayerStacking` | yes | 0 | 0 | 0 | 7 | - |
 | `loft` / `Loft` | yes | 6 | 0 | 0 | 0 | - |
-| `lumped_element` / `LumpedElement` | yes | 30 | 3 | 2 | 8 | `start_name_iteration`, `get_next_name` |
+| `lumped_element` / `LumpedElement` | yes | 30 | 3 | 3 | 8 | `start_name_iteration` |
 | `lumped_face_element` / `LumpedFaceElement` | yes | 27 | 2 | 0 | 6 | - |
-| `material` / `Material` | yes | 314 | 4 | 22 | 5 | - |
+| `material` / `Material` | yes | 313 | 4 | 22 | 5 | - |
 | `mesh` / `Mesh` | yes | 0 | 0 | 13 | 81 | `set_connectivity_check`, `update`, `force_update`, `calculate_matrices`, `set_view_mesh_mode` |
 | `mesh_adaption_3d` / `MeshAdaption3D` | yes | 0 | 0 | 0 | 39 | - |
 | `mesh_settings` / `MeshSettings` | yes | 0 | 0 | 0 | 71 | - |

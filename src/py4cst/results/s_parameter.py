@@ -1,7 +1,7 @@
 from ..cst import Results, ResultItem
 from typing import Optional
 
-def __raise_error_no_selected():
+def _raise_error_no_selected():
     raise RuntimeError('No S-Parameters selected!')
 
 class SParameter:
@@ -23,18 +23,18 @@ class SParameter:
 
     def get_num_samples(self) -> int:
         if self.result_item is None:
-            __raise_error_no_selected()
+            _raise_error_no_selected()
         else:
             return self.result_item.get_length()
 
     def get_frequencies(self) -> list[float]:
         if self.result_item is None:
-            __raise_error_no_selected()
+            _raise_error_no_selected()
         else:
             return self.result_item.get_x_data()
 
     def get_values(self) -> list[complex]:
         if self.result_item is None:
-            __raise_error_no_selected()
+            _raise_error_no_selected()
         else:
             return self.result_item.get_y_data()

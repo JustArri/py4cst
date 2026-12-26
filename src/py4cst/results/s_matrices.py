@@ -19,14 +19,14 @@ class SMatrices:
         if self.tree_item_name is None:
             self.s_param.select_by_indices((1,1), run_id)
         else:
-            self.s_param.select_by_name(self.tree_item_name(1, 1))
+            self.s_param.select_by_name(self.tree_item_name(1, 1), run_id)
         return self.s_param.get_num_samples()
 
     def get_frequencies(self, run_id: int = 0) -> list[float]:
         if self.tree_item_name is None:
             self.s_param.select_by_indices((1,1), run_id)
         else:
-            self.s_param.select_by_name(self.tree_item_name(1, 1))
+            self.s_param.select_by_name(self.tree_item_name(1, 1), run_id)
         return self.s_param.get_frequencies()
 
     def get_matrices(self, run_id: int = 0):
@@ -37,6 +37,6 @@ class SMatrices:
                 if self.tree_item_name is None:
                     self.s_param.select_by_indices((j,i), run_id)
                 else:
-                    self.s_param.select_by_name(self.tree_item_name(j,i))
+                    self.s_param.select_by_name(self.tree_item_name(j,i), run_id)
                 s_mat[j-1, i-1] = self.s_param.get_values()
         return s_mat

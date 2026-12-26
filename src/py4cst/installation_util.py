@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 from typing import Optional, Union
 
@@ -13,9 +14,10 @@ def find_win_installed_versions() -> tuple[str]:
     dir_path = get_win_install_parent_path()
     for file_path in os.listdir(dir_path):
         if os.path.isdir(os.path.join(dir_path, file_path)):
-            if file_path.startswith('CST Studio Suite '):
-                res.append(file_path)
-    return tuple(map(lambda x: int(x[17:]), res))
+            match = re.fullmatch(r'CST Studio Suite (\d+)', file_path)
+            if match is not None:
+                res.append(int(match.group(1)))
+    return tuple(res)
 
 def get_win_latest_installed_version() -> Optional[int]:
     versions = find_win_installed_versions()

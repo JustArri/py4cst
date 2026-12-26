@@ -94,6 +94,18 @@ class IVBARuntime(Protocol):
             self, object_name: str, function_name: str, *args: Union[str, int, float, bool]):
         self.report_vba(construct_method(object_name, function_name, *args))
 
+    # For methods returning an array, which can't be converted to a string directly
+    def report_method_list(
+            self, object_name: str, function_name: str, *args: Union[str, int, float, bool]):
+        self.run_vba(
+            'Dim r As Variant\nDim v As Variant\nDim s As String\n'
+            f'r = {construct_method(object_name, function_name, *args)}\n'
+            'For Each v In r\n'
+            'If s <> "" Then s = s & ";"\n'
+            's = s & v\n'
+            'Next v\n'
+            'ReportInformation(s)')
+
     def report_function_t(
             self, function_name: str, return_type: Optional[VBATypeName],
             *args: Union[str, int, float, bool, VBATypeName]):
