@@ -1,6 +1,9 @@
 object = 'FloquetPort'
 
 [[imports]]
+module = 'math'
+
+[[imports]]
 module = 'typing'
 attribute = 'Optional'
 
@@ -66,11 +69,12 @@ args = [
 vba_call_args = ['alignment_angle', true]
 
 [[methods]]
-name = 'set_polarization_independent_of_phi_rad'
+name = 'SetPolarizationIndependentOfScanAnglePhi'
 py_name = 'set_polarization_independent_of_phi_rad'
 args = [
     { name = 'alignment_angle', type = 'float' },
 ]
+vba_call_args = ['math.degrees(alignment_angle)', true]
 
 [[methods]]
 name = 'SetPolarizationIndependentOfScanAnglePhi'
@@ -104,11 +108,12 @@ args = [
 ]
 
 [[methods]]
-name = 'set_dialog_phi_rad'
+name = 'SetDialogPhi'
 py_name = 'set_dialog_phi_rad'
 args = [
     { name = 'angle', type = 'float' },
 ]
+vba_call_args = ['math.degrees(angle)']
 
 [[methods]]
 name = 'SetDialogMaxOrderX'

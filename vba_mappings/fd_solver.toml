@@ -411,6 +411,7 @@ py_name = 'consider_sweep_s_param'
 args = [
     { name = 'port_out', type = 'int' },
     { name = 'mode_out', type = 'int' },
+    { name = 'port_in', type = 'int' },
     { name = 'mode_in', type = 'int' },
 ]
 

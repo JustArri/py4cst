@@ -4,6 +4,10 @@ object = 'DiscreteFacePort'
 module = '.port'
 attribute = 'Port'
 
+[[imports]]
+module = 'typing'
+attribute = 'Optional'
+
 [[enums]]
 name = 'PortType'
 values = ['Sparameter', 'Voltage', 'Current']
@@ -164,10 +168,23 @@ args = [{ name = 'face_type', type = 'FaceType' }]
 
 [[methods]]
 name = 'GetProperties'
-return_type = { __retval__ = 'PortType', port_type = 'PortType' }
+return_type = { __retval__ = 'Boolean', type = 'String', impedance = 'Double', current = 'Double', voltage = 'Double', voltage_port_impedance = 'Double', monitor = 'Boolean' }
 args = [
-    { name = 'port_type', type = '__retval__' }
+    { name = 'port_number', type = 'int' },
+    { name = 'type', type = '__retval__' },
+    { name = 'impedance', type = '__retval__' },
+    { name = 'current', type = '__retval__' },
+    { name = 'voltage', type = '__retval__' },
+    { name = 'voltage_port_impedance', type = '__retval__' },
+    { name = 'monitor', type = '__retval__' },
 ]
+python_return_type = 'Optional[Tuple]'
+# CST returns 'SParameter', the enum value is 'Sparameter'
+map_return_value = 'None if not __retval__[0] else (DiscreteFacePort.PortType(__retval__[1].capitalize()), *__retval__[2:])'
+return_value_description = """
+properties
+    (type, impedance, current, voltage, voltage_port_impedance, monitor) *on success* | None
+"""
 
 [[methods]]
 name = 'Delete'

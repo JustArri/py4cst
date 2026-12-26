@@ -315,6 +315,7 @@ args = [
     { name = 'file_path', type = 'str' },
     { name = 'flag', type = 'bool' },
 ]
+vba_call_args = ["'nfs'", 'excitation_name', 'file_path', 'flag']
 
 [[methods]]
 name = 'SetSubVolumeSampling'

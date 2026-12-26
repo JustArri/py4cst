@@ -2726,6 +2726,7 @@ return_type = 'int'
 
 [[methods]]
 name = 'GetNameOfMaterialFromIndex'
+args = [{ name = 'index', type = 'int' }]
 return_type = 'str'
 
 [[methods]]

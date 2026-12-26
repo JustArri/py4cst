@@ -423,17 +423,17 @@ args = [
 ]
 
 [[methods]]
-name = 'UnitCellDs1'
+name = 'GetUnitCellDs1'
 py_name = 'get_unit_cells_distance_dir1'
 return_type = 'float'
 
 [[methods]]
-name = 'UnitCellDs2'
+name = 'GetUnitCellDs2'
 py_name = 'get_unit_cells_distance_dir2'
 return_type = 'float'
 
 [[methods]]
-name = 'UnitCellAngle'
+name = 'GetUnitCellAngle'
 py_name = 'get_unit_cells_angle_deg'
 return_type = 'float'
 

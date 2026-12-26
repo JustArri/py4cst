@@ -1,6 +1,10 @@
 object = 'DiscretePort'
 
 [[imports]]
+module = '.port'
+attribute = 'Port'
+
+[[imports]]
 module = 'typing'
 attribute = 'Optional'
 
@@ -208,7 +212,7 @@ coordinates
 
 [[methods]]
 name = 'GetProperties'
-return_type = { __retval__ = 'Boolean', type = 'PortType', impedance = 'Double', current = 'Double', voltage = 'Double', voltage_port_impedance = 'Double', radius = 'Double', monitor = 'Boolean' }
+return_type = { __retval__ = 'Boolean', type = 'String', impedance = 'Double', current = 'Double', voltage = 'Double', voltage_port_impedance = 'Double', radius = 'Double', monitor = 'Boolean' }
 args = [
     { name = 'port_number', type = 'int' },
     { name = 'type', type = '__retval__' },
@@ -220,7 +224,8 @@ args = [
     { name = 'monitor', type = '__retval__' },
 ]
 python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
+# CST returns 'SParameter', the enum value is 'Sparameter'
+map_return_value = 'None if not __retval__[0] else (DiscretePort.PortType(__retval__[1].capitalize()), *__retval__[2:])'
 return_value_description = """
 coordinates
     (x0, y0, z0, x1, y1, z1) *on success* | None
@@ -228,6 +233,7 @@ coordinates
 
 [[methods]]
 name = 'Delete'
+override_class = 'Port'
 args = [
     { name = 'port_number', type = 'int' },
 ]

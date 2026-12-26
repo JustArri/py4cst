@@ -259,6 +259,7 @@ args = [
     { name = 'line_number', type = 'int' },
     { name = 'start_coords', type = 'float', dimension = 3 },
     { name = 'end_coords', type = 'float', dimension = 3 },
+    { name = 'reverse', type = 'bool', default = false },
 ]
 
 [[methods]]

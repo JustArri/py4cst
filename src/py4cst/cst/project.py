@@ -321,9 +321,16 @@ class Project(IProject, IVBAProvider):
     def store_in_archive(
             self, path: str, keep_all_results: bool = True, keep_1d_results: bool = True,
             keep_farfield_data: bool = True, delete_project_folder: bool = False):
-        path = os.path.abspath(path)
-        self.invoke_function('StoreInArchive',
-            path, keep_all_results, keep_1d_results, keep_farfield_data, delete_project_folder)
+        """
+        Stores the results of the project saved at `path` in its .cst file.
+
+        `path` must be another project than this one, and it must be closed. CST can't archive
+        a project that is open.
+        """
+        # The modeler doesn't know this function, only the schematic does
+        code = construct_function('StoreInArchive', os.path.abspath(path),
+            keep_all_results, keep_1d_results, keep_farfield_data, delete_project_folder)
+        self.get_schematic().execute_vba_code(f'sub main\n{code}\nend sub')
 
     def clear_global_data_values(self):
         self.invoke_function('ClearGlobalDataValues')

@@ -17,6 +17,13 @@ args = [
     { name = 'pos', type = 'float', dimension = 3 },
     { name = 'normal', type = 'float', dimension = 3 },
     { name = 'u_vector', type = 'float', dimension = 3 },
+    { name = 'use_local_coords', type = 'bool', default = false },
+]
+vba_call_args = [
+    'name', 'use_local_coords',
+    'pos[0]', 'pos[1]', 'pos[2]',
+    'normal[0]', 'normal[1]', 'normal[2]',
+    'u_vector[0]', 'u_vector[1]', 'u_vector[2]',
 ]
 
 [[methods]]

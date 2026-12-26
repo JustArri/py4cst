@@ -349,10 +349,7 @@ args = [
 
 [[methods]]
 name = 'SetAccuracy'
-args = [
-    { name = 'optimizer_type', type = 'OptimizerType' },
-    { name = 'accuracy', type = 'float' },
-]
+args = [{ name = 'accuracy', type = 'float' }]
 
 [[methods]]
 name = 'SetDataStorageStrategy'

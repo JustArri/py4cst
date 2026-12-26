@@ -1,7 +1,8 @@
 """Values, names and return values of individual mapped methods."""
 import ast
+import math
 import unittest
-from test_geometry_history import ROOT, Provider, generated_class
+from test_geometry_history import ROOT, Provider, Solid, generated_class
 from tools.generate_vba_wrappers import WrapperGen
 
 
@@ -54,6 +55,70 @@ class MappingMethodTests(unittest.TestCase):
                 ("set_enable_linear_growth_limitation", (True,), "EnableLinearGrowthLimitation")):
             with self.subTest(method=method):
                 self.assertEqual(self.cached_args("mesh_adaption_3d", method, *args)[0], native)
+
+    def test_commands_send_all_arguments_cst_requires(self):
+        xyz, uvw = (1.0, 2.0, 3.0), (4.0, 5.0, 6.0)
+        for wrapper, method, args, obj, native, sent in (
+                ("wire", "set_mesh_extendwidth", ("w", xyz), "Wire", "SetMeshExtendwidth", ("w", *xyz)),
+                ("wire", "set_mesh_refinement", ("w", True, 2.0), "Wire", "SetMeshRefinement", ("w", True, 2.0)),
+                ("wire", "activate_mesh_refinement", ("w", 2.0), "Wire", "SetMeshRefinement", ("w", True, 2.0)),
+                ("wire", "deactivate_mesh_refinement", ("w",), "Wire", "SetMeshRefinement", ("w", False, 1.0)),
+                ("wire", "set_mesh_volume_refinement", ("w", True, 2.0), "Wire", "SetMeshVolumeRefinement", ("w", True, 2.0)),
+                ("wire", "activate_mesh_volume_refinement", ("w", 2.0), "Wire", "SetMeshVolumeRefinement", ("w", True, 2.0)),
+                ("wire", "deactivate_mesh_volume_refinement", ("w",), "Wire", "SetMeshVolumeRefinement", ("w", False, 1.0)),
+                ("wire", "set_use_for_simulation", ("w",), "Wire", "SetUseForSimulation", ("w", True)),
+                ("curve", "delete_curve_item_segment", ("c", "i", 1), "Curve", "DeleteCurveItemSegment", ("c", "i", 1)),
+                ("floquet_port", "set_dialog_phi_rad", (math.pi / 6,), "FloquetPort", "SetDialogPhi", (30.0,)),
+                ("floquet_port", "set_polarization_independent_of_phi_rad", (math.pi / 6,),
+                 "FloquetPort", "SetPolarizationIndependentOfScanAnglePhi", (30.0, True)),
+                ("discrete_port", "delete", (1,), "Port", "Delete", (1,)),
+                ("port", "add_mode_line_by_point", (1, xyz, uvw), "Port", "AddModeLineByPoint", (1, *xyz, *uvw, False)),
+                ("monitor", "export", ("1", "f.nfs", True), "Monitor", "Export", ("nfs", "1", "f.nfs", True)),
+                ("optimizer", "set_accuracy", (0.01,), "Optimizer", "SetAccuracy", (0.01,)),
+                ("fd_solver", "consider_sweep_s_param", (1, 2, 3, 4), "FDSolver", "SweepConsiderSPar", (1, 2, 3, 4)),
+                ("anchorpoint", "define", ("a", xyz, uvw, xyz), "Anchorpoint", "Define", ("a", False, *xyz, *uvw, *xyz))):
+            with self.subTest(wrapper=wrapper, method=method):
+                p = Provider()
+                getattr(generated_class(wrapper)(p), method)(*args, cache=True, flush_cache=None)
+                item = p.history.history[-1]
+                self.assertEqual((item.object_name, item.method_name), (obj, native))
+                self.assertEqual(len(item.method_args), len(sent))
+                for actual, expected in zip(item.method_args, sent):
+                    if isinstance(expected, float):
+                        self.assertAlmostEqual(actual, expected)
+                    else:
+                        self.assertEqual(actual, expected)
+
+    def test_individual_color_names_the_solid(self):
+        p = Provider()
+        Solid(p).set_use_individual_color("c:s", False)
+        self.assertEqual(p.events, [("direct", "Solid", "SetUseIndividualColor", ("c:s", False))])
+
+    def test_queries_send_all_arguments_cst_requires(self):
+        for wrapper, method, args, native, sent in (
+                ("boundary", "get_unit_cells_distance_dir1", (), "GetUnitCellDs1", ()),
+                ("boundary", "get_unit_cells_distance_dir2", (), "GetUnitCellDs2", ()),
+                ("boundary", "get_unit_cells_angle_deg", (), "GetUnitCellAngle", ()),
+                ("curve", "get_number_of_points", ("i",), "GetNumberOfPoints", ("i",)),
+                ("mesh", "get_parallel_mesher_mode", ("Hex",), "GetParallelMesherMode", ("Hex",)),
+                ("mesh", "get_max_parallel_mesher_threads", ("Tet",), "GetMaxParallelMesherThreads", ("Tet",)),
+                ("material", "get_name_of_material_from_index", (0,), "GetNameOfMaterialFromIndex", (0,))):
+            with self.subTest(wrapper=wrapper, method=method):
+                p = Provider()
+                getattr(generated_class(wrapper)(p), method)(*args)
+                self.assertEqual([(e[0], *e[2:]) for e in p.events], [("query", native, sent)])
+
+    def test_port_properties_accept_cst_type_names_and_missing_ports(self):
+        for wrapper, extra in (("discrete_port", (0.0, True)), ("discrete_face_port", (True,))):
+            cls = generated_class(wrapper)
+            for name, expected in (("SParameter", "Sparameter"), ("Voltage", "Voltage"), ("Current", "Current")):
+                with self.subTest(wrapper=wrapper, name=name):
+                    p = QueryProvider(values=(True, name, 75.0, 1.0, 1.0, 0.0, *extra))
+                    self.assertEqual(cls(p).get_properties(1),
+                        (cls.PortType(expected), 75.0, 1.0, 1.0, 0.0, *extra))
+            with self.subTest(wrapper=wrapper, name="missing"):
+                p = QueryProvider(values=(False, "", 0.0, 0.0, 0.0, 0.0, *([0.0] * (len(extra) - 1)), False))
+                self.assertIsNone(cls(p).get_properties(4))
 
     def test_generator_rejects_duplicate_python_names(self):
         with self.assertRaisesRegex(ValueError, "duplicate method"):

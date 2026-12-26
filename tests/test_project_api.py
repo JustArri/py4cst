@@ -180,6 +180,16 @@ class HistoryTitleTests(unittest.TestCase):
         self.assertEqual(first.replace(":0 ", ":1 "), second)
 
 
+class ArchiveTests(unittest.TestCase):
+    def test_archive_is_sent_to_the_schematic(self):
+        native = NativeProject()
+        Project(native, QuietMode(True)).store_in_archive("a.cst", keep_farfield_data=False)
+        self.assertEqual(native.modeler.vba, [])
+        self.assertEqual(native.schematic.vba, [
+            f'sub main\nStoreInArchive("{os.path.abspath("a.cst")}", True, True, False, False)'
+            '\nend sub'])
+
+
 class InstallationTests(unittest.TestCase):
     def test_folders_without_plain_version_are_ignored(self):
         with tempfile.TemporaryDirectory() as root:

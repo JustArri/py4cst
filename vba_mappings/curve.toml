@@ -42,6 +42,7 @@ args = [
 name = 'DeleteCurveItemSegment'
 args = [
     { name = 'curve_name', type = 'str' },
+    { name = 'item_name', type = 'str' },
     { name = 'edge_id', type = 'int' },
 ]
 
@@ -81,6 +82,7 @@ coordinates
 
 [[methods]]
 name = 'GetNumberOfPoints'
+args = [{ name = 'item_name', type = 'str' }]
 return_type = 'int'
 
 [[methods]]

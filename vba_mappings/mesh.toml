@@ -548,8 +548,10 @@ return_type = 'int'
 
 [[methods]]
 name = 'GetParallelMesherMode'
+args = [{ name = 'mesher_type', type = 'ParallelMesherType' }]
 return_type = 'str'
 
 [[methods]]
 name = 'GetMaxParallelMesherThreads'
+args = [{ name = 'mesher_type', type = 'ParallelMesherType' }]
 return_type = 'int'

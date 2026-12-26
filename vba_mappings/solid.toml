@@ -45,7 +45,10 @@ args = [
 [[methods]]
 name = 'SetUseIndividualColor'
 record_history = false
-args = [{ name = 'flag', type = 'bool', default = true }]
+args = [
+    { name = 'solid_name', type = 'str' },
+    { name = 'flag', type = 'bool', default = true },
+]
 
 [[methods]]
 name = 'ChangeIndividualColor'

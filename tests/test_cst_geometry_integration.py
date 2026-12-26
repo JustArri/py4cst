@@ -104,6 +104,188 @@ class CSTGeometryTests(unittest.TestCase):
         self.assertIn(LumpedElement.Type.RLC_SERIAL.value, str(properties).lower())
         self.assertEqual(properties[1], 50)
 
+    def curve_polygon(self):
+        self.project.get_modeler().add_to_history(
+            "Create polygon",
+            'With Polygon\n.Reset\n.Name "poly"\n.Curve "curve"\n.Point 0, 0\n'
+            '.LineTo 10, 0\n.LineTo 10, 10\n.LineTo 0, 10\n.Create\nEnd With')
+
+    def test_wire_mesh_settings_rebuild(self):
+        from py4cst.cst.wrappers import Wire
+        wire = Wire(self.project)
+        wire.reset()
+        wire.set_name("w")
+        wire.set_type("BondWire")
+        wire.set_height(1)
+        wire.set_radius(0.1)
+        wire.set_point1((0, 0, 0))
+        wire.set_point2((10, 0, 0))
+        wire.set_material("PEC")
+        wire.create(flush_cache="Create Wire")
+        length = wire.get_length("w")
+        self.assertGreater(length, 10)
+        for call in (
+                lambda: wire.set_mesh_extendwidth("w", (1, 2, 3), flush_cache="a"),
+                lambda: wire.set_mesh_refinement("w", True, 2, flush_cache="b"),
+                lambda: wire.activate_mesh_refinement("w", 3, flush_cache="c"),
+                lambda: wire.deactivate_mesh_refinement("w", flush_cache="d"),
+                lambda: wire.set_mesh_volume_refinement("w", True, 2, flush_cache="e"),
+                lambda: wire.activate_mesh_volume_refinement("w", 3, flush_cache="f"),
+                lambda: wire.deactivate_mesh_volume_refinement("w", flush_cache="g"),
+                lambda: wire.set_use_for_simulation("w", False, flush_cache="h")):
+            call()
+        self.project.get_modeler().full_history_rebuild()
+        self.assertAlmostEqual(wire.get_length("w"), length)
+
+    def test_curve_points_and_segment_deletion(self):
+        from py4cst.cst.wrappers import Curve
+        self.curve_polygon()
+        curve = Curve(self.project)
+        count = curve.get_number_of_points("curve:poly")
+        self.assertEqual(count, 4)
+        curve.delete_curve_item_segment("curve", "poly", 1)
+        self.project.get_modeler().full_history_rebuild()
+        remaining = [curve.query_method_int("GetNumberOfPoints", f"curve:{name}")
+                     for name in self.curve_items()]
+        self.assertTrue(remaining)
+        self.assertNotEqual(remaining, [count])
+
+    def curve_items(self):
+        return [item.split("\\")[-1] for item in self.project.get_modeler().get_tree_items()
+                if item.startswith("Curves\\curve\\")]
+
+    def test_anchor_point_position_and_axes(self):
+        from py4cst.cst.wrappers import Anchorpoint
+        anchor = Anchorpoint(self.project)
+        anchor.define("a", (1, 2, 3), (0, 0, 1), (0, 1, 0))
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(tuple(anchor.get_origin("a")), (1, 2, 3))
+        self.assertEqual(tuple(anchor.get_normal("a")), (0, 0, 1))
+        self.assertEqual(tuple(anchor.get_u_vector("a")), (0, 1, 0))
+
+    def test_unit_cell_and_floquet_port_settings(self):
+        import math
+        from py4cst.cst.wrappers import Boundary, FloquetPort
+        self.brick("cell", 0, 1)
+        self.project.get_modeler().add_to_history(
+            "Unit cell",
+            'With Boundary\n.Xmin "unit cell"\n.Xmax "unit cell"\n.Ymin "unit cell"\n'
+            '.Ymax "unit cell"\n.Zmin "expanded open"\n.Zmax "expanded open"\n'
+            '.UnitCellFitToBoundingBox False\n.UnitCellDs1 5\n.UnitCellDs2 7\n'
+            '.UnitCellAngle 60\nEnd With')
+        boundary = Boundary(self.project)
+        self.assertAlmostEqual(boundary.get_unit_cells_distance_dir1(), 5)
+        self.assertAlmostEqual(boundary.get_unit_cells_distance_dir2(), 7)
+        self.assertAlmostEqual(boundary.get_unit_cells_angle_deg(), 60)
+        port = FloquetPort(self.project)
+        port.invoke_method("Reset")
+        port.invoke_method("Port", "Zmax")
+        port.set_dialog_phi_rad(math.pi / 6)
+        port.set_polarization_independent_of_phi_rad(math.pi / 6)
+
+    def test_discrete_port_properties_and_deletion(self):
+        from py4cst.cst.wrappers import DiscretePort
+        port = DiscretePort(self.project)
+        port.reset()
+        port.set_number(1)
+        port.set_type(DiscretePort.PortType.S_PARAMETER)
+        port.set_impedance(75)
+        port.set_point1((0, 0, 0))
+        port.set_point2((0, 0, 1))
+        port.create()
+        self.assertEqual(self.port_count(), 1)
+        self.assertEqual(port.get_properties(1)[:2], (DiscretePort.PortType.S_PARAMETER, 75))
+        self.assertIsNone(port.get_properties(4))
+        port.delete(1)
+        self.assertEqual(self.port_count(), 0)
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.port_count(), 0)
+
+    def port_count(self):
+        from py4cst.cst import VBATypeName
+        return self.project.query_method_t(
+            "Solver", "GetNumberOfPorts", VBATypeName.Long)[0]
+
+    def test_discrete_face_port_properties(self):
+        from py4cst.cst.wrappers import DiscreteFacePort, Pick
+        self.brick("a", 0, 1)
+        self.brick("b", 2, 3)
+        pick = Pick(self.project)
+        pick.pick_edge_from_point("cell:a", (1, 0.5, 0))
+        pick.pick_edge_from_point("cell:b", (2, 0.5, 0))
+        port = DiscreteFacePort(self.project)
+        port.reset()
+        port.set_number(3)
+        port.set_type(DiscreteFacePort.PortType.SPARAMETER)
+        port.set_impedance(75)
+        port.set_pick_as_point1()
+        port.set_pick_as_point2()
+        port.set_monitor(True)
+        port.create()
+        port_type, impedance, _, _, _, monitor = port.get_properties(3)
+        self.assertEqual(port_type, DiscreteFacePort.PortType.SPARAMETER)
+        self.assertEqual((impedance, monitor), (75, True))
+        self.assertIsNone(port.get_properties(4))
+
+    def test_waveguide_port_mode_line(self):
+        from py4cst.cst.wrappers import Port
+        self.brick("a", 0, 1)
+        port = Port(self.project)
+        port.reset()
+        port.set_number(1)
+        port.set_orientation("zmin")
+        port.set_coordinates("Free")
+        port.set_x_range(0, 1)
+        port.set_y_range(0, 1)
+        port.set_z_range(0, 0)
+        port.add_mode_line_by_point(1, (0, 0.5, 0), (1, 0.5, 0))
+        port.create()
+        self.assertEqual(self.port_count(), 1)
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.port_count(), 1)
+
+    def test_queries_and_settings_with_required_arguments(self):
+        from py4cst.cst.wrappers import FDSolver, Material, Mesh, Monitor, Optimizer
+        material = Material(self.project)
+        names = [material.get_name_of_material_from_index(i)
+                 for i in range(material.get_number_of_materials())]
+        self.assertIn("PEC", names)
+        mesh = Mesh(self.project)
+        for mesher, threads in (("Hex", 3), ("Tet", 2)):
+            mesh.set_parallel_mesher_mode(mesher, "user-defined")
+            mesh.set_max_number_of_parallel_mesher_threads(mesher, threads)
+            self.assertEqual(mesh.get_parallel_mesher_mode(mesher).lower(), "user-defined")
+            self.assertEqual(mesh.get_max_parallel_mesher_threads(mesher), threads)
+        self.brick("colored", 0, 1)
+        self.solid.set_use_individual_color("cell:colored")
+        self.solid.set_use_individual_color("cell:colored", False)
+        with self.assertRaises(Exception):
+            self.solid.set_use_individual_color("cell:missing")
+        solver = FDSolver(self.project)
+        solver.reset_sweep_consider_list()
+        solver.consider_sweep_s_param(2, 1, 1, 1)
+        Optimizer(self.project).set_accuracy(0.02)
+        Monitor(self.project).export("1", "unused.nfs", True)
+        self.project.get_modeler().full_history_rebuild()
+
+    def test_store_closed_project_in_archive(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "say 1.cst")
+            other = self.interface.new_microwave_studio_project()
+            other.save(str(path))
+            other.close()
+            self.assertTrue(path.with_suffix("").is_dir())
+            size = path.stat().st_size
+            self.project.store_in_archive(str(path))
+            self.assertGreater(path.stat().st_size, size)
+            self.assertTrue(path.with_suffix("").is_dir())
+            self.project.store_in_archive(str(path), delete_project_folder=True)
+            self.assertFalse(path.with_suffix("").exists())
+            reopened = self.interface.open_project(str(path))
+            self.assertEqual(Path(reopened.get_file_name()).name, path.name)
+            reopened.close()
+
     def test_material_and_brick_defaults_rebuild(self):
         from py4cst.cst.wrappers import Material
         from py4cst import material_utils
