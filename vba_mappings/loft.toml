@@ -40,3 +40,4 @@ args = [
 name = 'CreateNew'
 py_name = 'create'
 cache = true
+flush_cache = 'Create Loft'

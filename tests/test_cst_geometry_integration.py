@@ -429,6 +429,32 @@ class CSTGeometryTests(unittest.TestCase):
         self.assertAlmostEqual(self.volume("cell:seed"), 1.5)
         self.assertFalse(self.project.get_history_list_generator().history)
 
+    def test_loft_between_two_faces_rebuild(self):
+        from py4cst.cst.wrappers import Brick, Loft, Pick
+        brick = Brick(self.project)
+        for name, half, z_range in (("small", 1, (0, 1)), ("large", 2, (4, 5))):
+            brick.reset()
+            brick.set_name(name)
+            brick.set_component("cell")
+            brick.set_material("PEC")
+            brick.set_x_range(-half, half)
+            brick.set_y_range(-half, half)
+            brick.set_z_range(*z_range)
+            brick.create()
+        pick = Pick(self.project)
+        pick.pick_face_from_point("cell:small", (0, 0, 1))
+        pick.pick_face_from_point("cell:large", (0, 0, 4))
+        loft = Loft(self.project)
+        loft.reset()
+        loft.set_name("loft")
+        loft.set_component("cell")
+        loft.set_material("PEC")
+        loft.set_tangency(0)
+        loft.create()
+        self.assertAlmostEqual(self.volume("cell:loft"), 28)  # Frustum: 3 / 3 * (4 + 8 + 16)
+        self.project.get_modeler().full_history_rebuild()
+        self.assertAlmostEqual(self.volume("cell:loft"), 28)
+
     def test_two_level_menger_rebuild(self):
         self.brick("seed", 0, 1)
         positions = [(x,y,z) for x in range(3) for y in range(3) for z in range(3)

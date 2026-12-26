@@ -49,6 +49,27 @@ class WrapperHistoryDefaultsTests(unittest.TestCase):
                     if method.get("flush_cache"):
                         self.assertIn("flush_cache", calls)
 
+    def test_mappings_with_cached_methods_can_flush_them(self):
+        for path in sorted((ROOT / "vba_mappings").glob("*.toml")):
+            methods = check_toml(path.read_text()).get("methods", [])
+            if any(method.get("cache") for method in methods):
+                with self.subTest(wrapper=path.stem):
+                    self.assertTrue(any(method.get("flush_cache") for method in methods))
+
+    def test_loft_create_records_all_settings(self):
+        provider = Provider()
+        loft = generated_class("loft")(provider)
+        loft.reset()
+        loft.set_name("l")
+        loft.set_component("c")
+        loft.set_material("PEC")
+        loft.set_tangency(0.25)
+        self.assertEqual(provider.events, [])
+        loft.create()
+        self.assertEqual(provider.events, [("history", "Create Loft:0", os.linesep.join([
+            "Loft.Reset()", 'Loft.Name("l")', 'Loft.Component("c")', 'Loft.Material("PEC")',
+            "Loft.Tangency(0.25)", "Loft.CreateNew()", ""]))])
+
     def test_brick_create_records_setters_and_create_once(self):
         provider = Provider()
         brick = generated_class("brick")(provider)
