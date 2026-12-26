@@ -30,7 +30,10 @@ class Provider:
         return self.history
 
     def add_to_history(self, title, code):
-        self.events.append(("history", title, code))
+        # Drop the random per-generator ID so tests can compare whole titles.
+        suffix = self.history.title_suffix
+        assert title.endswith(suffix), title
+        self.events.append(("history", title[:-len(suffix)], code))
 
     def invoke_method(self, obj, method, *args):
         self.events.append(("direct", obj, method, args))

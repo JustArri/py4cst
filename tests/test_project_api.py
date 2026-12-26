@@ -12,6 +12,10 @@ from py4cst.cst import Project
 class NativeModeler:
     def __init__(self):
         self.vba = []
+        self.history = []
+
+    def add_to_history(self, header, code):
+        self.history.append(header)
 
     def _execute_vba_code(self, code):
         self.vba.append(code)
@@ -61,6 +65,31 @@ class ProjectTests(unittest.TestCase):
         self.assertIn('r = FarfieldPlot.GetList("radius")', self.native.modeler.vba[-1])
         self.assertIn("ReportInformation(s)", self.native.modeler.vba[-1])
         self.assertEqual(self.make("").query_method_list("FarfieldPlot", "GetList", "radius"), [])
+
+
+class HistoryTitleTests(unittest.TestCase):
+    def test_new_project_objects_never_repeat_a_title(self):
+        native = NativeProject()
+        for _ in range(3):
+            generator = Project(native, QuietMode(True)).get_history_list_generator()
+            generator.cache_method("Brick", "Create")
+            generator.flush_cache("Create Brick")
+            generator.invoke_method("Component", "New", "cell")
+        titles = native.modeler.history
+        self.assertEqual(len(set(titles)), 6)
+        for title in titles[::2]:
+            self.assertRegex(title, r"^Create Brick:0 \[[0-9a-f]{6}\]$")
+        for title in titles[1::2]:
+            self.assertRegex(title, r"^Component\.New:0 \[[0-9a-f]{6}\]$")
+
+    def test_one_project_object_keeps_its_id_and_counts_up(self):
+        native = NativeProject()
+        generator = Project(native, QuietMode(True)).get_history_list_generator()
+        for _ in range(2):
+            generator.cache_method("Brick", "Create")
+            generator.flush_cache("Create Brick")
+        first, second = native.modeler.history
+        self.assertEqual(first.replace(":0 ", ":1 "), second)
 
 
 class InstallationTests(unittest.TestCase):

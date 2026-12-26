@@ -1,6 +1,7 @@
 from . import IHistoryListProvider
 from typing import Optional, Union, Protocol
 import os
+import uuid
 
 class HistoryItem:
     def __init__(
@@ -19,6 +20,9 @@ class HistoryItem:
 class HistoryListGenerator:
     def __init__(self, history_list_provider: IHistoryListProvider) -> None:
         self.names = {}
+        # CST replaces the previous history entry if the next one has the same title. Counters
+        # restart with every generator, so an ID keeps titles of different generators apart.
+        self.title_suffix = f' [{uuid.uuid4().hex[:6]}]'
         self.history: list[HistoryItem] = []
         self.history_list_provider = history_list_provider
 
@@ -32,7 +36,7 @@ class HistoryListGenerator:
         item_name = '' if item_name is None else item_name
         name_id = self.names.get(item_name, 0)
         self.names[item_name] = name_id + 1
-        item_name += f':{name_id}'
+        item_name += f':{name_id}{self.title_suffix}'
         code = ''
         for item in self.history:
             code += item.to_vba_code() + os.linesep
@@ -44,7 +48,7 @@ class HistoryListGenerator:
         name += item.method_name
         name_id = self.names.get(name, 0)
         self.names[name] = name_id + 1
-        name += f':{name_id}'
+        name += f':{name_id}{self.title_suffix}'
         self.history_list_provider.add_to_history(name, item.to_vba_code())
 
 class IHistoryListGeneratorProvider(Protocol):

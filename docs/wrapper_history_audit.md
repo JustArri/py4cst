@@ -183,7 +183,7 @@ work before asking CST. The title names that flushed batch; it does not rename a
 separate entry produced by a noncached record_method call.
 
 Only None disables flushing; an empty string is still a title and retains the
-history generator's existing numeric suffix behavior. The mapping may now also
+history generator's numeric suffix and per-Project ID. The mapping may now also
 specify preflush defaults for noncached methods and queries. No native arguments
 include this wrapper-only keyword. With save_history=False, flushing is a no-op
 and geometry commands execute directly regardless of this option.

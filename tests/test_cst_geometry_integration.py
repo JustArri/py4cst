@@ -60,6 +60,20 @@ class CSTGeometryTests(unittest.TestCase):
         self.project.get_modeler().full_history_rebuild()
         self.assertAlmostEqual(self.volume("cell:renamed"), 1)
 
+    def test_new_project_object_keeps_earlier_history_on_rebuild(self):
+        # CST drops the previous history entry when the next one has the same title.
+        from py4cst.cst import Project
+        original = self.project
+        self.brick("a", 0, 1)
+        self.project = Project(original.native_obj, self.interface)
+        try:
+            self.brick("b", 2, 3)
+        finally:
+            self.project = original
+        self.assertEqual(self.names(), {"cell:a", "cell:b"})
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.names(), {"cell:a", "cell:b"})
+
     def test_material_and_brick_defaults_rebuild(self):
         from py4cst.cst.wrappers import Material
         from py4cst import material_utils

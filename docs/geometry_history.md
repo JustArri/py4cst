@@ -13,7 +13,10 @@ generates `flush_cache('title')`. CST executes the resulting VBA through
 `Modeler.add_to_history`, rather than executing it first and recording it again.
 Arguments and native calls are unchanged. The existing HistoryItem serializer
 and CST AddToHistory path are retained; measured replay checks are described below.
-Entry titles receive the existing numeric suffix, e.g. `Solid: Add:0`.
+Entry titles receive the existing numeric suffix and an ID, e.g.
+`Solid: Add:0 [3f9a1c]`. The ID is random for each Project object: numbering
+restarts with every object, and CST drops the previous history entry when the
+next one has the same title, which would lose that step on the next rebuild.
 
 Transform configuration and execution retain their existing caching policy.
 The shared project cache keeps commands from all wrappers in insertion order.
