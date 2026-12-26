@@ -93,6 +93,9 @@ def _draw_3d_plot(
     face_values = (e_mag[:-1, :-1] + e_mag[1:, :-1] + e_mag[:-1, 1:] + e_mag[1:, 1:])/4.0
     surf.set_array(face_values.ravel())
     surf.set_clim(e_mag.min(), e_mag.max())
+    # Cover the seams between faces, which PDF viewers show as mesh lines
+    surf.set_edgecolor('face')
+    surf.set_linewidth(0.3)
     ax.set_aspect('equal')
     ax.axis('off')
     ax.grid(visible=False)

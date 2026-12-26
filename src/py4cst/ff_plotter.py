@@ -185,6 +185,9 @@ class FarFieldPlotter:
         ) / 4.0
         surface.set_array(face_values.ravel())
         surface.set_clim(float(np.min(values)), float(np.max(values)))
+        # Cover the seams between faces, which PDF viewers show as mesh lines
+        surface.set_edgecolor("face")
+        surface.set_linewidth(0.3)
 
         self.ax.set_aspect("equal")
         self.ax.set_axis_off()
