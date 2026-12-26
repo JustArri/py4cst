@@ -9,7 +9,7 @@ from . import (
     VBATypeName,
     IQuietModeController,
 )
-from .ivba_runtime import VALUE_SEPARATOR
+from .ivba_runtime import VALUE_SEPARATOR, construct_function
 from enum import Enum
 from typing import Optional, Union, Tuple
 import os.path
@@ -550,7 +550,24 @@ class Project(IProject, IVBAProvider):
 
     def export_image_to_file(self, path: str, width: int = 0, height: int = 0):
         path = os.path.abspath(path)
-        self.invoke_function('ExportImageToFile', path, width, height)
+        self.__export_image('ExportImageToFile', path, width, height)
 
     def export_image_to_clipboard(self, width: int = 0, height: int = 0):
-        self.invoke_function('ExportImageToClipboard', width, height)
+        self.__export_image('ExportImageToClipboard', width, height)
+
+    def __export_image(self, function_name: str, *args: Union[str, int]) -> None:
+        # The modeler doesn't know the export functions, only the schematic does. They export
+        # the current plot (3D or 1D) of the active project, which may be a different one.
+        self.__bring_to_front()
+        code = construct_function(function_name, *args)
+        self.get_schematic().execute_vba_code(f'sub main\n{code}\nend sub')
+
+    def __bring_to_front(self) -> None:
+        design_env = self.native_obj.design_environment
+        if design_env.active_project().filename() == self.get_file_name():
+            return
+        # Activation switches to the 3D view, so the selected plot has to be shown again
+        item_name = self.get_selected_tree_item()
+        self.activate()
+        if item_name:
+            self.select_tree_item(item_name)

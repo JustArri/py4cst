@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import re
 import sys
@@ -25,10 +26,38 @@ class NativeModeler:
         return True
 
 
+class NativeSchematic:
+    def __init__(self, project):
+        self.project = project
+        self.vba = []
+
+    def execute_vba_code(self, code):
+        self.project.events.append("export")
+        self.vba.append(code)
+
+
+class NativeDesignEnvironment:
+    def __init__(self, project):
+        self.project = project
+        self.active_name = project.filename()
+
+    def active_project(self):
+        return mock.Mock(filename=lambda: self.active_name)
+
+
 class NativeProject:
     def __init__(self, message=""):
         self.modeler = NativeModeler()
+        self.schematic = NativeSchematic(self)
+        self.events = []
+        self.design_environment = NativeDesignEnvironment(self)
         self.message = message
+
+    def activate(self):
+        self.events.append("activate")
+
+    def filename(self):
+        return "C:\\own.cst"
 
     def get_messages(self):
         return [{"text": self.message}]
@@ -55,6 +84,29 @@ class ProjectTests(unittest.TestCase):
                     getattr(self.make(quiet=quiet), method)()
                     self.assertIn(f"RebuildOnParametricChange({full}, {not quiet})",
                                   self.native.modeler.vba[-1])
+
+    def test_image_export_runs_in_schematic(self):
+        # The modeler doesn't know ExportImageToFile
+        path = os.path.abspath("plot.png")
+        self.make().export_image_to_file("plot.png", 800, 600)
+        self.assertEqual(self.native.modeler.vba, [])
+        self.assertEqual(self.native.schematic.vba, [
+            f'sub main\nExportImageToFile("{path}", 800, 600)\nend sub'])
+        self.assertEqual(self.native.events, ["export"])
+
+    def test_clipboard_export_runs_in_schematic(self):
+        self.make().export_image_to_clipboard(800, 600)
+        self.assertEqual(self.native.modeler.vba, [])
+        self.assertEqual(self.native.schematic.vba, [
+            "sub main\nExportImageToClipboard(800, 600)\nend sub"])
+
+    def test_image_export_shows_plot_of_inactive_project(self):
+        project = self.make("1D Results\\S1,1")
+        self.native.design_environment.active_name = "C:\\other.cst"
+        with mock.patch.object(project, "select_tree_item",
+                               side_effect=self.native.events.append):
+            project.export_image_to_file("plot.png")
+        self.assertEqual(self.native.events, ["activate", "1D Results\\S1,1", "export"])
 
     def test_macro_paths_are_returned(self):
         self.assertEqual(self.make("C:\\Macros").get_macro_path(), "C:\\Macros")
