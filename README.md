@@ -2,7 +2,23 @@
 
 This is a small python library that provides wrappers for CST Studio Suite python library as well as some useful high level tools to setup your projects and to read out the results.
 
-**Be aware the library in it's current state is highly untested and will change a lot even in it's core. Any contributions are welcome!**
+py4cst is under active development, and its API may still change between versions. Contributions are welcome!
+
+## Installation
+
+```
+pip install py4cst
+```
+
+To run the library directly from a clone of the repository without installing it, generate the VBA wrappers first (requires Python 3.11 or newer, or `tomli`):
+
+```
+python tools/generate_vba_wrappers.py vba_mappings src/py4cst/cst/wrappers
+```
+
+## Update 0.3.3
+
+- Installing from GitHub or from a clone of the repository now includes the VBA wrappers (`py4cst.cst.wrappers`), which were missing before.
 
 ## Update 0.3.2
 
