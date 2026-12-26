@@ -4,6 +4,13 @@ This is a small python library that provides wrappers for CST Studio Suite pytho
 
 **Be aware the library in it's current state is highly untested and will change a lot even in it's core. Any contributions are welcome!**
 
+## Update 0.3.2
+
+Improved farfield plots:
+
+- `FarFieldPlotter(style="cst")` draws the farfield in the look of CST Studio Suite. The default look is still the same.
+- `FarFieldPlotter` and `ffplot` no longer show thin mesh lines between the faces, which were visible mainly in PDF files.
+
 ## Update 0.3.1
 
 Bug fixes in the farfield plots and image export:
