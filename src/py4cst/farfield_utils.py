@@ -4,10 +4,10 @@ def get_num_theta_samples(ff: np.ndarray) -> int:
     return ff.shape[0]
 
 def get_theta_step_deg(ff: np.ndarray) -> float:
-    return 180/get_num_theta_samples(ff)
+    return 180/(get_num_theta_samples(ff) - 1)
 
 def get_theta_step_rad(ff: np.ndarray) -> float:
-    return np.pi/get_num_theta_samples(ff)
+    return np.pi/(get_num_theta_samples(ff) - 1)
 
 def get_theta_vec_deg(ff: np.ndarray) -> np.ndarray:
     return np.linspace(start=0, stop=180, num=get_num_theta_samples(ff))
@@ -33,8 +33,6 @@ def get_phi_vec_rad(ff: np.ndarray) -> np.ndarray:
 def get_inner_product(ff1: np.ndarray, ff2: np.ndarray):
     # ff1[[0, -1],1:,:] = 0
     # ff2[[0, -1],1:,:] = 0
-    for i in range(ff1.shape[0]):
-        print(ff1[i, :, 0])
     sin_theta_vec = np.array([np.sin(get_theta_vec_rad(ff1))]).T
     theta_grid = np.tile(sin_theta_vec, [1, get_num_phi_samples(ff1)])
     ds: np.ndarray = 2*theta_grid*np.sin(get_theta_step_rad(ff1)/2)*get_phi_step_rad(ff1)
