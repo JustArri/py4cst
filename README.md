@@ -4,6 +4,13 @@ This is a small python library that provides wrappers for CST Studio Suite pytho
 
 **Be aware the library in it's current state is highly untested and will change a lot even in it's core. Any contributions are welcome!**
 
+## Update 0.3.1
+
+Bug fixes in the farfield plots and image export:
+
+- `FarFieldPlotter` and `ffplot` now color the farfield by its field value. Older versions colored it by height, so plots made with them should be exported again.
+- `Project.export_image_to_file` and `Project.export_image_to_clipboard` now work. They bring their project to the front in CST.
+
 ## Update 0.3.0
 
 Bug fixes in the VBA wrappers, farfield utilities, result readers and history list. Changes that can affect existing scripts:
