@@ -42,8 +42,9 @@ class HistoryListGenerator:
         code = ''
         for item in self.history:
             code += item.to_vba_code() + os.linesep
-        self.history_list_provider.add_to_history(item_name, code)
+        # Clear first: commands rejected by CST must not be sent again with the next item
         self.history.clear()
+        self.history_list_provider.add_to_history(item_name, code)
 
     def generate_item(self, item: HistoryItem):
         name = '' if item.object_name is None else f'{item.object_name}.'

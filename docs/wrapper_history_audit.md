@@ -90,7 +90,7 @@ explicit direct exceptions are listed by Python name.
 | `layer_stacking` / `LayerStacking` | yes | 0 | 0 | 0 | 7 | - |
 | `loft` / `Loft` | yes | 6 | 0 | 0 | 0 | - |
 | `lumped_element` / `LumpedElement` | yes | 30 | 3 | 3 | 8 | `start_name_iteration` |
-| `lumped_face_element` / `LumpedFaceElement` | yes | 27 | 2 | 0 | 6 | - |
+| `lumped_face_element` / `LumpedFaceElement` | yes | 28 | 2 | 0 | 5 | - |
 | `material` / `Material` | yes | 313 | 4 | 22 | 5 | - |
 | `mesh` / `Mesh` | yes | 0 | 0 | 13 | 81 | `set_connectivity_check`, `update`, `force_update`, `calculate_matrices`, `set_view_mesh_mode` |
 | `mesh_adaption_3d` / `MeshAdaption3D` | yes | 0 | 0 | 0 | 39 | - |
@@ -101,14 +101,14 @@ explicit direct exceptions are listed by Python name.
 | `parameter_sweep` / `ParameterSweep` | yes | 0 | 0 | 0 | 12 | `start` |
 | `pick` / `Pick` | yes | 0 | 0 | 5 | 31 | - |
 | `plane_wave` / `PlaneWave` | yes | 0 | 0 | 7 | 12 | - |
-| `port` / `Port` | yes | 35 | 2 | 17 | 3 | - |
+| `port` / `Port` | yes | 35 | 3 | 17 | 3 | - |
 | `post_process_1d` / `PostProcess1D` | no (explicit) | 0 | 0 | 0 | 10 | - |
 | `rotate` / `Rotate` | yes | 32 | 2 | 0 | 0 | - |
 | `solid` / `Solid` | yes | 33 | 33 | 0 | 0 | `set_fast_model_update`, `set_shape_visualization_accuracy2`, `set_shape_visualization_offset` |
 | `solver_parameter` / `SolverParameter` | yes | 0 | 0 | 0 | 7 | - |
 | `sphere` / `Sphere` | yes | 12 | 1 | 0 | 0 | - |
 | `stl` / `STL` | yes | 0 | 0 | 0 | 12 | `write` |
-| `time_signal` / `TimeSignal` | yes | 27 | 1 | 1 | 2 | - |
+| `time_signal` / `TimeSignal` | yes | 27 | 2 | 1 | 2 | - |
 | `torus` / `Torus` | yes | 13 | 1 | 0 | 0 | - |
 | `trace_from_curve` / `TraceFromCurve` | yes | 11 | 1 | 0 | 0 | - |
 | `transform` / `Transform` | yes | 40 | 13 | 0 | 0 | - |

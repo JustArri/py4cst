@@ -36,6 +36,26 @@ class FlushOverrideTests(unittest.TestCase):
         self.assertLess(code.index('Transform.Transform("Shape", "Translate")'), code.index("Solid.Add"))
         self.assertNotIn("flush", code)
 
+    def test_rejected_commands_are_not_sent_again(self):
+        p = Provider()
+        accept, brick = p.add_to_history, generated_class("brick")(p)
+
+        def reject(header, code):
+            raise RuntimeError("rejected")
+        p.add_to_history = reject
+        brick.reset()
+        brick.set_name("bad")
+        with self.assertRaisesRegex(RuntimeError, "rejected"):
+            brick.create()
+        self.assertEqual(p.history.history, [])
+        p.add_to_history = accept
+        brick.reset()
+        brick.set_name("good")
+        brick.create()
+        self.assertEqual(len(p.events), 1)
+        self.assertNotIn("bad", p.events[0][2])
+        self.assertIn("good", p.events[0][2])
+
     def test_setter_can_force_flush_and_execution_keeps_its_title(self):
         p = Provider()
         brick = generated_class("brick")(p)

@@ -271,6 +271,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'size', type = 'float' },
 ]
+vba_call_args = ["size", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetMaxIt'
@@ -279,6 +280,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'number', type = 'int' },
 ]
+vba_call_args = ["number", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetInitialDistribution'
@@ -286,6 +288,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'distribution', type = 'DistributionType' },
 ]
+vba_call_args = ["str(getattr(distribution, 'value', distribution))", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetGoalFunctionLevel'
@@ -293,6 +296,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'level', type = 'float' },
 ]
+vba_call_args = ["level", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetMutationRate'
@@ -300,6 +304,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'rate', type = 'float' },
 ]
+vba_call_args = ["rate", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetMinSimplexSize'
@@ -312,6 +317,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'flag', type = 'bool', default = true },
 ]
+vba_call_args = ["flag", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetMaxEval'
@@ -320,6 +326,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'number', type = 'int' },
 ]
+vba_call_args = ["number", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetUsePreDefPointInInitDistribution'
@@ -327,6 +334,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'flag', type = 'bool', default = true },
 ]
+vba_call_args = ["flag", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetNumRefinements'
@@ -339,6 +347,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'accuracy', type = 'float' },
 ]
+vba_call_args = ["accuracy", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetSigma'
@@ -346,6 +355,7 @@ args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'sigma', type = 'float' },
 ]
+vba_call_args = ["sigma", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
 name = 'SetAccuracy'

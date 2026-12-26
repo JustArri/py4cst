@@ -401,6 +401,27 @@ class CSTGeometryTests(unittest.TestCase):
         self.project.get_modeler().full_history_rebuild()
         self.assertEqual(self.port_count(), 1)
 
+    def test_port_text_size_and_reference_signal_reach_cst(self):
+        from py4cst.cst.wrappers import Port, TimeSignal
+        self.brick("a", 0, 1)
+        port = Port(self.project)
+        port.reset()
+        port.set_number(1)
+        port.set_orientation("zmin")
+        port.set_coordinates("Free")
+        port.set_x_range(0, 1)
+        port.set_y_range(0, 1)
+        port.set_z_range(0, 0)
+        port.create()
+        port.change_text_size(1, 20)
+        signal = TimeSignal(self.project)
+        signal.set_excitation_signal_as_reference("default", "High Frequency")
+        self.assertEqual(self.project.get_history_list_generator().history, [])
+        with self.assertRaises(Exception):  # CST has really read the command
+            signal.set_excitation_signal_as_reference("missing", "High Frequency")
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.port_count(), 1)
+
     def test_queries_and_settings_with_required_arguments(self):
         from py4cst.cst.wrappers import FDSolver, Material, Mesh, Monitor, Optimizer
         material = Material(self.project)
@@ -424,6 +445,104 @@ class CSTGeometryTests(unittest.TestCase):
         Optimizer(self.project).set_accuracy(0.02)
         Monitor(self.project).export("1", "unused.nfs", True)
         self.project.get_modeler().full_history_rebuild()
+
+    def test_rejected_commands_do_not_block_the_next_ones(self):
+        with self.assertRaisesRegex(Exception, "NoSuchMaterial"):
+            self.brick("bad", 0, 1, "NoSuchMaterial")
+        self.brick("good", 0, 1)
+        self.assertAlmostEqual(self.volume("cell:good"), 1)
+        self.assertEqual(self.solid.query_method_int("GetNumberOfShapes"), 1)
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.solid.query_method_int("GetNumberOfShapes"), 1)
+
+    def test_optimizer_settings_are_accepted(self):
+        from py4cst.cst.wrappers import Optimizer
+        optimizer, types = Optimizer(self.project), Optimizer.OptimizerType
+        genetic, simplex = types.GENETIC_ALGORITHM, types.NELDER_MEAD_SIMPLEX
+        optimizer.set_generation_size(genetic, 20)
+        optimizer.set_max_number_of_iterations(genetic, 20)
+        optimizer.set_initial_distribution(genetic, Optimizer.DistributionType.LATIN_HYPER_CUBE)
+        optimizer.set_goal_function_level(genetic, 0.1)
+        if "2024" not in self.interface.get_version():  # CST 2024 has no SetMutationRate
+            optimizer.set_mutation_rate(genetic, 50)
+        optimizer.set_use_max_number_of_evaluations(simplex)
+        optimizer.set_max_number_of_evaluations(simplex, 30)
+        optimizer.set_use_pre_def_point_in_init_distribution(simplex)
+        optimizer.set_domain_accuracy(types.TRUST_REGION, 0.02)
+        optimizer.set_sigma(types.CMAES, 0.4)
+        self.project.get_modeler().full_history_rebuild()
+
+    def test_delete_port_flag_of_lumped_face_element(self):
+        from py4cst.cst.wrappers import DiscreteFacePort, LumpedFaceElement, Pick
+        self.brick("a", 0, 1)
+        self.brick("b", 2, 3)
+        pick, points = Pick(self.project), ((1, 0.5, 0), (2, 0.5, 0))
+        for number, delete in ((1, False), (2, True)):
+            with self.subTest(delete=delete):
+                for cls in (DiscreteFacePort, LumpedFaceElement):
+                    pick.pick_edge_from_point("cell:a", points[0])
+                    pick.pick_edge_from_point("cell:b", points[1])
+                    item = cls(self.project)
+                    item.reset()
+                    if cls is DiscreteFacePort:
+                        port = item
+                        port.set_number(number)
+                        port.set_type("SParameter")
+                        port.set_impedance(50)
+                    else:
+                        self.assertIsNotNone(port.get_properties(number))
+                        item.set_name(f"R{number}")
+                        item.set_type("RLCSerial")
+                        item.set_resistance(50)
+                        item.set_port_name(str(number))
+                        item.set_delete_port(delete)
+                    item.set_pick_as_point1(points[0])
+                    item.set_pick_as_point2(points[1])
+                    item.create()
+                self.assertEqual(port.get_properties(number) is None, delete)
+
+    def test_eigenmode_frequency_target(self):
+        import shutil
+        import tempfile
+        from py4cst.cst.wrappers import Boundary, Brick, EigenmodeSolver, Mesh, Solver, Units
+        # Modes of the empty box 20 mm x 15 mm x 10 mm in GHz
+        for target, modes in ((None, (12.49, 16.76)), (15, (16.76, 18.02))):
+            with self.subTest(target=target):
+                folder = tempfile.mkdtemp()
+                # CST can keep the folder open for a while after closing the project
+                self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+                project = self.interface.new_microwave_studio_project()
+                try:
+                    project.save(f"{folder}\\box.cst")
+                    units, boundary = Units(project), Boundary(project)
+                    units.set_geometry_unit("mm")
+                    units.set_frequency_unit("GHz")
+                    for side in ("x_min", "x_max", "y_min", "y_max", "z_min", "z_max"):
+                        getattr(boundary, f"set_type_{side}")("electric")
+                    project.set_solver_type("HF Eigenmode")
+                    Solver(project).set_frequency_range(0, 30)
+                    box = Brick(project)
+                    box.reset()
+                    box.set_name("box")
+                    box.set_component("cell")
+                    box.set_material("Vacuum")
+                    box.set_x_range(0, 20)
+                    box.set_y_range(0, 15)
+                    box.set_z_range(0, 10)
+                    box.create()
+                    Mesh(project).set_mesh_type("Tetrahedral")
+                    solver = EigenmodeSolver(project)
+                    solver.reset()
+                    solver.set_mesh_type("Tetrahedral Mesh")
+                    solver.set_method_type("Classical (Lossless)", "Tet")
+                    solver.set_number_of_modes(2)
+                    solver.set_frequency_target(target)
+                    project.get_modeler().run_solver()
+                    for index, expected in enumerate(modes, 1):
+                        self.assertAlmostEqual(
+                            solver.get_mode_frequency_in_hz(index) / 1e9, expected, delta=0.05)
+                finally:
+                    project.close()
 
     def test_store_closed_project_in_archive(self):
         import tempfile

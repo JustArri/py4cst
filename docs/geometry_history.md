@@ -25,6 +25,10 @@ that cache into one history entry. Finish a Transform's settings and execution
 before starting a different operation. Queuing incomplete configuration and then
 calling a Solid execution includes that configuration in the Solid entry.
 
+If CST rejects a flushed entry, py4cst drops its commands and raises the error. They used to stay
+queued, so every later entry repeated them and failed too. Send the whole sequence again, starting
+with `reset()`.
+
 For deliberate batching, pass `flush_cache=None` to public execution methods such as
 `brick.create(flush_cache=None)` and `solid.perform_add_operation(a, b, flush_cache=None)`,
 then finish with `project.generate_history_list_from_cache('Batch name')`.

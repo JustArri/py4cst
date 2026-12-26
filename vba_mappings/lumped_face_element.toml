@@ -226,6 +226,7 @@ args = [
 [[methods]]
 name = 'DeletePort'
 py_name = 'set_delete_port'
+cache = true
 args = [
     { name = 'flag', type = 'bool' },
 ]

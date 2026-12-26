@@ -62,7 +62,9 @@ args = [{ name = 'freq', type = 'float', optional = true, expansion_method = 'fl
 
 [[methods]]
 name = 'SetFrequencyTarget'
-args = [{ name = 'freq', type = 'float', optional = true, expansion_method = 'flag/value' }]
+args = [{ name = 'freq', type = 'float', optional = true }]
+# Without the flag CST finds a false mode at 0 Hz instead of using its default, no lower limit
+vba_call_args = [true, 'freq or 0.0']
 
 [[methods]]
 name = 'SetLowerBoundForQ'

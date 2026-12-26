@@ -91,6 +91,64 @@ class MappingMethodTests(unittest.TestCase):
                     else:
                         self.assertEqual(actual, expected)
 
+    def test_optimizer_settings_send_the_value_before_the_optimizer(self):
+        for method, native, value in (
+                ("set_generation_size", "SetGenerationSize", 20),
+                ("set_max_number_of_iterations", "SetMaxIt", 20),
+                ("set_initial_distribution", "SetInitialDistribution", "Latin_Hyper_Cube"),
+                ("set_goal_function_level", "SetGoalFunctionLevel", 0.1),
+                ("set_mutation_rate", "SetMutationRate", 50),
+                ("set_use_max_number_of_evaluations", "SetUseMaxEval", True),
+                ("set_max_number_of_evaluations", "SetMaxEval", 30),
+                ("set_use_pre_def_point_in_init_distribution",
+                 "SetUsePreDefPointInInitDistribution", False),
+                ("set_domain_accuracy", "SetDomainAccuracy", 0.02),
+                ("set_sigma", "SetSigma", 0.4)):
+            with self.subTest(method=method):
+                self.assertEqual(self.cached_args("optimizer", method, "CMAES", value),
+                                 (native, [value, "CMAES"]))
+        optimizer = generated_class("optimizer")
+        self.assertEqual(
+            self.cached_args("optimizer", "set_initial_distribution",
+                             optimizer.OptimizerType.PARTICLE_SWARM,
+                             optimizer.DistributionType.LATIN_HYPER_CUBE)[1],
+            ["Latin_Hyper_Cube", "Particle_Swarm"])
+
+    def test_eigenmode_frequency_target_is_always_active(self):
+        for args, sent in (((1.3,), [True, 1.3]), ((0.0,), [True, 0.0]), ((None,), [True, 0.0])):
+            with self.subTest(args=args):
+                self.assertEqual(self.cached_args("eigenmode_solver", "set_frequency_target", *args),
+                                 ("SetFrequencyTarget", sent))
+        # The flag of this one asks for the default frequency
+        for args, sent in (((1.3,), [False, 1.3]), ((None,), [True, 0.0])):
+            self.assertEqual(
+                self.cached_args("eigenmode_solver", "set_material_evaluation_frequency", *args),
+                ("SetMaterialEvaluationFrequency", sent))
+
+    def test_delete_port_flag_follows_the_queued_reset(self):
+        p = Provider()
+        element = generated_class("lumped_face_element")(p)
+        element.reset()
+        element.set_port_name("1")
+        element.set_delete_port(False)
+        self.assertEqual(p.events, [])
+        element.create()
+        self.assertEqual(len(p.events), 1)
+        code = p.events[0][2]
+        self.assertLess(code.index("LumpedFaceElement.Reset()"), code.index("DeletePort(False)"))
+        self.assertLess(code.index("DeletePort(False)"), code.index("LumpedFaceElement.Create()"))
+
+    def test_changes_of_existing_signals_and_ports_are_sent_at_once(self):
+        for wrapper, method, args, code in (
+                ("time_signal", "set_excitation_signal_as_reference", ("s", "High Frequency"),
+                 'TimeSignal.ExcitationSignalAsReference("s", "High Frequency")'),
+                ("port", "change_text_size", (1, 20), "Port.ChangeTextSize(1, 20)")):
+            with self.subTest(method=method):
+                p = Provider()
+                getattr(generated_class(wrapper)(p), method)(*args)
+                self.assertEqual([(e[0], e[2]) for e in p.events], [("history", code + os.linesep)])
+                self.assertEqual(p.history.history, [])
+
     def test_settings_of_existing_wires_are_recorded_at_once(self):
         for method, args in (
                 ("set_mesh_extendwidth", ("w", (1, 2, 3))), ("set_mesh_refinement", ("w", True, 2)),

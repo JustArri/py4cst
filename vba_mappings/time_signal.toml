@@ -185,6 +185,7 @@ args = [{ name = 'problem_type', type = 'ProblemType' }]
 name = 'ExcitationSignalAsReference'
 py_name = 'set_excitation_signal_as_reference'
 cache = true
+flush_cache = 'ExcitationSignalAsReference (TimeSignal)'
 args = [
     { name = 'signal_name', type = 'str' },
     { name = 'problem_type', type = 'ProblemType' },

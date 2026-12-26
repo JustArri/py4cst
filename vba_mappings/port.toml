@@ -188,6 +188,7 @@ args = [{ name = 'size', type = 'int' }]
 [[methods]]
 name = 'ChangeTextSize'
 cache = true
+flush_cache = 'ChangeTextSize (Port)'
 args = [
     { name = 'port_number', type = 'int' },
     { name = 'size', type = 'int' },
