@@ -61,6 +61,10 @@ ifc = Interface(2024)
 ifc = Interface(r'C:\Program Files\CST Studio Suite 2027')
 ```
 
+CST reads only results that were saved by the same or the previous version. For example, CST 2027 can't read results from a project saved with CST 2024. `Results` therefore uses the installed version that fits the project, if it supports your Python version. Otherwise, open and save the project with the newer CST version first.
+
+A Python process can use only one CST version. To work with two versions, use a separate process for each.
+
 ## Geometry history
 
 See [geometry history policy and CST verification](docs/geometry_history.md) for

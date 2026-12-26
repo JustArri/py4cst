@@ -3,12 +3,14 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import types
 import unittest
 from unittest import mock
+import warnings
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from py4cst import installation_util, material_library
-from py4cst.cst import Project, ResultModule, VBATypeName
+from py4cst.cst import Project, ResultModule, Results, VBATypeName
 
 
 class NativeModeler:
@@ -234,6 +236,14 @@ class InstallationTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
         return parents
 
+    def setUp(self):
+        # The CST tests may have loaded the real library before
+        patcher = mock.patch.dict(sys.modules)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        for name in [n for n in sys.modules if n.split(".")[0] == "cst"]:
+            del sys.modules[name]
+
     def loaded_path(self, version=None):
         with mock.patch.object(sys, "path", []):
             installation_util.load_win_cst_python_lib(version)
@@ -255,6 +265,69 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(
                 material_library.get_default_win_material_path(version, "FR-4 (lossy)"),
                 os.path.join(path, "Library", "Materials", "FR-4 (lossy).mtd"))
+
+    def make_project(self, content):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        if content is not None:
+            Path(root.name, "p.x", "Model").mkdir(parents=True)
+            Path(root.name, "p.x", "Model", "Model.prj").write_text(content, encoding="utf-8")
+        return str(Path(root.name, "p.x.cst"))
+
+    def make_project_of(self, version):
+        return self.make_project(
+            f"""{{"ProjectVersion": "'# MWS Version: Version {version}.5 - Jun 14 2024 -"}}""")
+
+    def test_project_version_is_read_from_the_project_folder(self):
+        self.assertEqual(installation_util.get_project_version(self.make_project_of(2024)), 2024)
+        self.assertEqual(installation_util.get_project_version(self.make_project(
+            """{"ProjectVersion": "'# DS: Version 2027.01 - Nov 02 2026"}""")), 2027)
+        for content in (None, "", "no json", "[]", "{}", '{"ProjectVersion": null}',
+                        '{"ProjectVersion": "unknown"}'):
+            with self.subTest(content=content):
+                self.assertIsNone(installation_util.get_project_version(self.make_project(content)))
+
+    def test_results_use_the_version_that_fits_the_project(self):
+        self.make_installations(
+            ("x86", 2024, ("39", "310", "311")),
+            ("x64", 2027, ("310", "311", "312", "313", "314")))
+        for python, project, version in (
+                ((3, 11), 2024, 2024), ((3, 11), 2023, 2024), ((3, 11), 2026, 2027),
+                ((3, 11), 2027, 2027), ((3, 11), 2028, 2027), ((3, 9), 2024, 2024),
+                ((3, 9), 2027, 2024), ((3, 14), 2024, 2027), ((3, 11), None, 2027)):
+            path = self.make_project(None) if project is None else self.make_project_of(project)
+            with self.subTest(python=python, project=project), \
+                    mock.patch.object(sys, "version_info", python):
+                self.assertEqual(installation_util.get_win_version_for_results(path), version)
+
+    def load_fake_cst(self, install_dir):
+        cst, results = types.ModuleType("cst"), types.ModuleType("cst.results")
+        cst.__file__ = os.path.join(install_dir, "AMD64", "python_cst_libraries", "cst", "__init__.py")
+        cst.results, results.ProjectFile = results, mock.Mock()
+        sys.modules.update({"cst": cst, "cst.results": results})
+
+    def test_results_choose_the_version_only_if_none_is_given_or_loaded(self):
+        x86, x64, _ = self.make_installations(("x86", 2024, ("311",)), ("x64", 2027, ("311",)))
+        project = self.make_project_of(2024)
+        load = mock.patch.object(installation_util, "load_win_cst_python_lib",
+            side_effect=lambda version: self.load_fake_cst(x86))
+        with mock.patch.object(sys, "version_info", (3, 11)), load as loader:
+            Results(project)
+            loader.assert_called_once_with(2024)
+            loader.reset_mock()
+            Results(project)
+            loader.assert_not_called()
+            Results(project, 2027)
+            loader.assert_called_once_with(2027)
+
+    def test_a_loaded_version_is_kept_with_a_warning(self):
+        x86, x64, _ = self.make_installations(("x86", 2024, ()), ("x64", 2027, ()))
+        self.load_fake_cst(os.path.join(x86, "CST Studio Suite 2024"))
+        with self.assertWarnsRegex(UserWarning, "already loaded"):
+            self.assertEqual(self.loaded_path(2027), [])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            self.assertEqual(len(self.loaded_path(2024)), 1)
 
     def test_default_is_newest_version_that_supports_running_python(self):
         x86, x64, _ = self.make_installations(
