@@ -74,6 +74,36 @@ class CSTGeometryTests(unittest.TestCase):
         self.project.get_modeler().full_history_rebuild()
         self.assertEqual(self.names(), {"cell:a", "cell:b"})
 
+    def test_quotes_and_commas_in_text_round_trip(self):
+        from py4cst.cst import VBATypeName
+        text = 'say "hi", twice'
+        params = self.project.get_parameters()
+        params.store("direct", 1, text)
+        self.assertEqual(params.get_description("direct"), text)
+        history = self.project.get_history_list_generator()
+        history.invoke_method(None, "StoreParameterWithDescription", "recorded", "2", text)
+        self.assertEqual(params.get_description("recorded"), text)
+        self.assertEqual(self.project.query_function_t(
+            "GetParameterDescription", VBATypeName.String, "direct"), (text,))
+
+    def test_multi_value_query_with_text(self):
+        from py4cst.cst.wrappers import LumpedElement
+        element = LumpedElement(self.project)
+        element.reset()
+        element.set_name("R1")
+        element.set_type(LumpedElement.Type.RLC_SERIAL)
+        element.set_resistance(50)
+        element.set_point1((0, 0, 0))
+        element.set_point2((1, 0, 0))
+        element.create()
+        element.start_name_iteration()
+        self.assertEqual(element.get_next_name(), "R1")
+        self.assertIsNone(element.get_next_name())
+        properties = element.get_properties("R1")
+        self.assertEqual(len(properties), 8)
+        self.assertIn(LumpedElement.Type.RLC_SERIAL.value, str(properties).lower())
+        self.assertEqual(properties[1], 50)
+
     def test_material_and_brick_defaults_rebuild(self):
         from py4cst.cst.wrappers import Material
         from py4cst import material_utils

@@ -97,3 +97,6 @@ class ParameterSweep:
     def __ensure_some_parameters_provided(self):
         if not bool(self.parameters):
             raise RuntimeError('No parameters provided to sweep.')
+        for param_name, values in self.parameters.items():
+            if len(values) == 0:
+                raise RuntimeError(f'No values provided for parameter {param_name!r}.')

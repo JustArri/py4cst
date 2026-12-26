@@ -1,15 +1,22 @@
 from . import VBATypeName
 from typing import Union, Optional, Protocol
 
+# Separates values reported by one query; must not occur in the reported texts themselves
+VALUE_SEPARATOR = '|;|'
+
+def to_vba_literal(arg: Union[str, int, float, bool]) -> str:
+    if isinstance(arg, str):
+        escaped = arg.replace('"', '""')
+        return f'"{escaped}"'
+    return str(arg)
+
 def construct_function(function_name: str, *args: Union[str, int, float, bool]) -> str:
-    args_as_strings = [f'"{arg}"' if isinstance(arg, str) else str(arg) for arg in args]
-    args_str = ", ".join(args_as_strings)
+    args_str = ", ".join(to_vba_literal(arg) for arg in args)
     return f'{function_name}({args_str})'
 
 def construct_method(
         object_name: str, function_name: str, *args: Union[str, int, float, bool]) -> str:
-    args_as_strings = [f'"{arg}"' if isinstance(arg, str) else str(arg) for arg in args]
-    args_str = ", ".join(args_as_strings)
+    args_str = ", ".join(to_vba_literal(arg) for arg in args)
     return f'{object_name}.{function_name}({args_str})'
 
 def get_num_vars(*args: Union[str, int, float, bool, VBATypeName]):
@@ -46,10 +53,8 @@ def generate_statement_line(
             statement += ','
         if isinstance(arg, VBATypeName):
             statement += f'var{arg_cntr}'
-        elif isinstance(arg, str):
-            statement += f'"{arg}"'
         else:
-            statement += f'{arg}'
+            statement += to_vba_literal(arg)
         arg_cntr += 1
     statement += ')'
     return statement
@@ -62,13 +67,13 @@ def generate_report_line(
     if return_type is not None:
         report += 'r'
         if get_num_vars(*args) > 0:
-            report += ' & "," & '
+            report += f' & "{VALUE_SEPARATOR}" & '
     var_cntr = 0
     arg_cntr = 0
     for arg in args:
         if isinstance(arg, VBATypeName):
             if var_cntr != 0:
-                report += ' & "," & '
+                report += f' & "{VALUE_SEPARATOR}" & '
             report += f'var{arg_cntr}'
             var_cntr += 1
         arg_cntr += 1

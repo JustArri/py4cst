@@ -9,6 +9,7 @@ from . import (
     VBATypeName,
     IQuietModeController,
 )
+from .ivba_runtime import VALUE_SEPARATOR
 from enum import Enum
 from typing import Optional, Union, Tuple
 import os.path
@@ -189,7 +190,7 @@ class Project(IProject, IVBAProvider):
         else:
             modeler.report_function_t(function_name, return_type, *args)
             type_names = get_types_vba_t(return_type, *args)
-            res_parts = self.get_last_message_text().split(',')
+            res_parts = self.get_last_message_text().split(VALUE_SEPARATOR)
             if len(type_names) != len(res_parts):
                 raise RuntimeError('Invalid number of return values')
             res = []
@@ -206,7 +207,7 @@ class Project(IProject, IVBAProvider):
         else:
             modeler.report_method_t(object_name, function_name, return_type, *args)
             type_names = get_types_vba_t(return_type, *args)
-            res_parts = self.get_last_message_text().split(',')
+            res_parts = self.get_last_message_text().split(VALUE_SEPARATOR)
             if len(type_names) != len(res_parts):
                 raise RuntimeError('Invalid number of return values')
             res = []
@@ -307,8 +308,8 @@ class Project(IProject, IVBAProvider):
     def set_lock(self, flag: bool = True):
         self.invoke_function('SetLock', flag)
 
-    def lock(self, flag):
-        self.invoke_function('SetLock', True)
+    def lock(self, flag: bool = True):
+        self.set_lock(flag)
 
     def unlock(self):
         self.invoke_function('SetLock', False)

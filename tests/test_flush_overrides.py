@@ -108,6 +108,17 @@ flush_cache = "Before run"
         self.assertEqual(p.events[0][1], ":0")
 
 
+    def test_flushing_an_empty_cache_adds_nothing(self):
+        p = Provider()
+        p.history.flush_cache("Batch")
+        component = generated_class("component")(p)
+        component.does_exist("cell", flush_cache="Batch")
+        self.assertEqual([e[0] for e in p.events], ["query"])
+        p.history.cache_method("Brick", "Create")
+        p.history.flush_cache("Batch")
+        self.assertEqual(p.events[-1][1], "Batch:0")
+
+
     def test_flush_cannot_be_passed_as_native_positional_argument(self):
         brick = generated_class("brick")(Provider())
         with self.assertRaises(TypeError):

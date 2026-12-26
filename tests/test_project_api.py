@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -6,16 +7,18 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from py4cst import installation_util
-from py4cst.cst import Project
+from py4cst.cst import Project, VBATypeName
 
 
 class NativeModeler:
     def __init__(self):
         self.vba = []
         self.history = []
+        self.history_code = []
 
     def add_to_history(self, header, code):
         self.history.append(header)
+        self.history_code.append(code)
 
     def _execute_vba_code(self, code):
         self.vba.append(code)
@@ -65,6 +68,39 @@ class ProjectTests(unittest.TestCase):
         self.assertIn('r = FarfieldPlot.GetList("radius")', self.native.modeler.vba[-1])
         self.assertIn("ReportInformation(s)", self.native.modeler.vba[-1])
         self.assertEqual(self.make("").query_method_list("FarfieldPlot", "GetList", "radius"), [])
+
+
+    def test_quotes_in_text_arguments_are_escaped(self):
+        project = self.make('text')
+        escaped = '"say {0}hi{0}"'.format('"'*2)
+        project.invoke_function("F", 'say "hi"')
+        self.assertIn(f"F({escaped})", self.native.modeler.vba[-1])
+        project.invoke_method("Obj", "M", 'say "hi"', 1, True)
+        self.assertIn(f"Obj.M({escaped}, 1, True)", self.native.modeler.vba[-1])
+        project.query_method_t("Obj", "M", VBATypeName.String, 'say "hi"')
+        self.assertIn(f"r = Obj.M({escaped})", self.native.modeler.vba[-1])
+        generator = project.get_history_list_generator()
+        generator.invoke_method("Obj", "M", 'say "hi"', 2)
+        self.assertEqual(self.native.modeler.history_code[-1], f"Obj.M({escaped}, 2)")
+
+    def test_text_with_commas_survives_multi_value_queries(self):
+        V = VBATypeName
+        for call in (lambda p: p.query_function_t("F", V.Boolean, V.String, 3, V.Double),
+                     lambda p: p.query_method_t("Obj", "F", V.Boolean, V.String, 3, V.Double)):
+            project = self.make()
+            # Answer like CST: join the values with whatever separator the code asked for.
+            def answer(code, native=self.native):
+                separator = re.search(r'ReportInformation\(r & "(.*?)" & var0', code).group(1)
+                native.message = separator.join(["True", "a, b", "1.5"])
+                return True
+            self.native.modeler._execute_vba_code = answer
+            self.assertEqual(call(project), (True, "a, b", 1.5))
+
+    def test_lock_works_with_and_without_flag(self):
+        project = self.make()
+        for args, expected in (((), True), ((True,), True), ((False,), False)):
+            project.lock(*args)
+            self.assertIn(f"SetLock({expected})", self.native.modeler.vba[-1])
 
 
 class HistoryTitleTests(unittest.TestCase):

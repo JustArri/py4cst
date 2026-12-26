@@ -83,7 +83,9 @@ def _draw_3d_plot(
     vals_phi, vals_theta = np.meshgrid(phi_vec_deg, theta_vec_deg)
     theta_rad = np.deg2rad(vals_theta)
     phi_rad = np.deg2rad(vals_phi)
-    x, y, z = _sph2cart(theta_rad, phi_rad, r/r.max())
+    r_max = r.max()
+    r_norm = r/r_max if r_max > 0 else np.zeros_like(r)
+    x, y, z = _sph2cart(theta_rad, phi_rad, r_norm)
     surf = ax.plot_surface(
         x, y, z, cmap=colormap, edgecolor='none', rstride=1, cstride=1, alpha=None,
         antialiased=True, zorder=0.5, linewidth=0)

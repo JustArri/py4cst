@@ -1,4 +1,5 @@
 from . import IHistoryListProvider
+from .ivba_runtime import to_vba_literal
 from typing import Optional, Union, Protocol
 import os
 import uuid
@@ -13,8 +14,7 @@ class HistoryItem:
 
     def to_vba_code(self) -> str:
         obj_name = '' if self.object_name is None else f'{self.object_name}.'
-        args = [f'"{arg}"' if isinstance(arg, str) else str(arg) for arg in self.method_args]
-        args_str = ", ".join(args)
+        args_str = ", ".join(to_vba_literal(arg) for arg in self.method_args)
         return f'{obj_name}{self.method_name}({args_str})'
 
 class HistoryListGenerator:
@@ -33,6 +33,8 @@ class HistoryListGenerator:
         self.history.append(HistoryItem(object_name, method_name, *args))
 
     def flush_cache(self, item_name: Optional[str]):
+        if not self.history:
+            return
         item_name = '' if item_name is None else item_name
         name_id = self.names.get(item_name, 0)
         self.names[item_name] = name_id + 1

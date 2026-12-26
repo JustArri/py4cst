@@ -40,9 +40,12 @@ class Material:
         return self.custom_name
 
     def load_from_file(self, file_path: str):
-        file = open(file_path, 'r')
+        with open(file_path, 'r') as file:
+            lines = file.readlines()
+        self.commands = []
+        self.curr_section = ''
+        self.is_def_section = False
         self.__set_loaded_name(file_path)
-        lines = file.readlines()
         for line in lines:
             self.__process_line(line)
 
