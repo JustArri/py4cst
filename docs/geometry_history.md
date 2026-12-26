@@ -20,7 +20,7 @@ next one has the same title, which would lose that step on the next rebuild.
 
 Transform configuration and execution retain their existing caching policy.
 The shared project cache keeps commands from all wrappers in insertion order.
-A normal Transform execution or one of the ten updated Solid commands drains
+A normal Transform execution or a recorded Solid command drains
 that cache into one history entry. Finish a Transform's settings and execution
 before starting a different operation. Queuing incomplete configuration and then
 calling a Solid execution includes that configuration in the Solid entry.
@@ -68,19 +68,15 @@ Named Solid mutations Delete, Rename, ChangeComponent, ChangeMaterial and
 MergeMaterialsOfComponent have explicit operands and join the four Booleans in
 history. SplitShape is also recorded: the CST reference confirms it separates
 disconnected parts using the named solid and component, without cutting picks.
-Selection-sensitive operations remain direct: BlendEdge, both
-ChamferEdge overloads, face operations, ShellAdvanced and ThickenSheetAdvanced
-are deferred because picks and the clear-picks side effects have not been
-validated for history replay. SliceShape uses the active working plane;
-FillupSpaceAdvanced fills the calculation domain, whose setup is outside this
-wrapper. AttachActiveWCS depends on
-the active frame. These are conservatively deferred until a replayable setup is
-verified in CST; this patch does not claim they are impossible to record. For
-manual replayable batches, cache their required setup and native calls together.
+BlendEdge, both ChamferEdge overloads, the face operations, ShellAdvanced, ThickenSheetAdvanced,
+SliceShape, FillupSpaceAdvanced, AttachActiveWCS, the individual colors and the mesh and simulation
+settings of a solid used to stay direct. They changed the model, but the next history rebuild lost
+the change without an error. They are recorded now. Pick, WCS and Component commands are recorded
+too, so the picks and the working plane they need are replayed before them.
+`test_solid_changes_survive_rebuild` compares the solids before and after a full rebuild in CST.
 
-SelectedFaceRadius also depends on current selection. Color/visualization,
-FastModelUpdate, and mesh/simulation settings retain their previous direct
-behavior; extending their history policy is outside this geometry fix.
+Only FastModelUpdate, ShapeVisualizationAccuracy2 and ShapeVisualizationOffset remain direct. They
+set how CST updates and displays a model, not the model.
 Transform picked-point, selection and touch settings retain the existing cache
 policy; replay still requires picks/state to be included by the caller.
 
@@ -92,8 +88,8 @@ policy; replay still requires picks/state to be included by the caller.
 | `rename` | `Rename` | mutation | yes | Solid: Rename | no |
 | `change_component` | `ChangeComponent` | mutation | yes | Solid: ChangeComponent | no |
 | `change_material` | `ChangeMaterial` | mutation | yes | Solid: ChangeMaterial | no |
-| `set_use_individual_color` | `SetUseIndividualColor` | display/session/mesh setting | no | - | yes |
-| `change_individual_color` | `ChangeIndividualColor` | display/session/mesh setting | no | - | yes |
+| `set_use_individual_color` | `SetUseIndividualColor` | mutation | yes | Solid: SetUseIndividualColor | no |
+| `change_individual_color` | `ChangeIndividualColor` | mutation | yes | Solid: ChangeIndividualColor | no |
 | `set_fast_model_update` | `FastModelUpdate` | display/session/mesh setting | no | - | yes |
 | `perform_add_operation` | `Add` | mutation | yes | Solid: Add | no |
 | `perform_insert_operation` | `Insert` | mutation | yes | Solid: Insert | no |
@@ -102,28 +98,28 @@ policy; replay still requires picks/state to be included by the caller.
 | `merge_materials_of_component` | `MergeMaterialsOfComponent` | mutation | yes | Solid: MergeMaterialsOfComponent | no |
 | `set_shape_visualization_accuracy2` | `ShapeVisualizationAccuracy2` | display/session/mesh setting | no | - | yes |
 | `set_shape_visualization_offset` | `ShapeVisualizationOffset` | display/session/mesh setting | no | - | yes |
-| `attach_active_wcs` | `AttachActiveWCS` | state/selection dependent | no | - | yes |
-| `blend_edge` | `BlendEdge` | state/selection dependent | no | - | yes |
-| `chamfer_edge1_deg` | `ChamferEdge` | state/selection dependent | no | - | yes |
-| `chamfer_edge2_deg` | `ChamferEdge` | state/selection dependent | no | - | yes |
-| `slice_shape` | `SliceShape` | state/selection dependent | no | - | yes |
+| `attach_active_wcs` | `AttachActiveWCS` | mutation | yes | Solid: AttachActiveWCS | no |
+| `blend_edge` | `BlendEdge` | mutation | yes | Solid: BlendEdge | no |
+| `chamfer_edge1_deg` | `ChamferEdge` | mutation | yes | Solid: ChamferEdge | no |
+| `chamfer_edge2_deg` | `ChamferEdge` | mutation | yes | Solid: ChamferEdge | no |
+| `slice_shape` | `SliceShape` | mutation | yes | Solid: SliceShape | no |
 | `split_shape` | `SplitShape` | mutation | yes | Solid: SplitShape | no |
-| `thicken_sheet_advanced` | `ThickenSheetAdvanced` | state/selection dependent | no | - | yes |
-| `shell_advanced` | `ShellAdvanced` | state/selection dependent | no | - | yes |
-| `fillup_space_advanced` | `FillupSpaceAdvanced` | state/selection dependent | no | - | yes |
-| `move_selected_face` | `MoveSelectedFace` | state/selection dependent | no | - | yes |
-| `move_selected_planar_face` | `MoveSelectedPlanarFace` | state/selection dependent | no | - | yes |
-| `offset_selected_faces` | `OffsetSelectedFaces` | state/selection dependent | no | - | yes |
-| `remove_selected_faces` | `RemoveSelectedFaces` | state/selection dependent | no | - | yes |
-| `set_selected_face_radius` | `SelectedFaceRadius` | state/selection dependent | no | - | yes |
-| `set_mesh_step_width` | `SetMeshStepWidth` | display/session/mesh setting | no | - | yes |
-| `set_mesh_extend_width` | `SetMeshExtendwidth` | display/session/mesh setting | no | - | yes |
-| `set_automesh_fixpoints` | `SetAutomeshFixpoints` | display/session/mesh setting | no | - | yes |
-| `set_material_based_refinement` | `SetMaterialBasedRefinement` | display/session/mesh setting | no | - | yes |
-| `set_mesh_properties` | `SetMeshProperties` | display/session/mesh setting | no | - | yes |
-| `set_use_for_simulation` | `SetUseForSimulation` | display/session/mesh setting | no | - | yes |
-| `set_use_thin_sheet_mesh_for_shape` | `SetUseThinSheetMeshForShape` | display/session/mesh setting | no | - | yes |
-| `set_mesh_refinement` | `SetMeshRefinement` | display/session/mesh setting | no | - | yes |
+| `thicken_sheet_advanced` | `ThickenSheetAdvanced` | mutation | yes | Solid: ThickenSheetAdvanced | no |
+| `shell_advanced` | `ShellAdvanced` | mutation | yes | Solid: ShellAdvanced | no |
+| `fillup_space_advanced` | `FillupSpaceAdvanced` | mutation | yes | Solid: FillupSpaceAdvanced | no |
+| `move_selected_face` | `MoveSelectedFace` | mutation | yes | Solid: MoveSelectedFace | no |
+| `move_selected_planar_face` | `MoveSelectedPlanarFace` | mutation | yes | Solid: MoveSelectedPlanarFace | no |
+| `offset_selected_faces` | `OffsetSelectedFaces` | mutation | yes | Solid: OffsetSelectedFaces | no |
+| `remove_selected_faces` | `RemoveSelectedFaces` | mutation | yes | Solid: RemoveSelectedFaces | no |
+| `set_selected_face_radius` | `SelectedFaceRadius` | mutation | yes | Solid: SelectedFaceRadius | no |
+| `set_mesh_step_width` | `SetMeshStepWidth` | mutation | yes | Solid: SetMeshStepWidth | no |
+| `set_mesh_extend_width` | `SetMeshExtendwidth` | mutation | yes | Solid: SetMeshExtendwidth | no |
+| `set_automesh_fixpoints` | `SetAutomeshFixpoints` | mutation | yes | Solid: SetAutomeshFixpoints | no |
+| `set_material_based_refinement` | `SetMaterialBasedRefinement` | mutation | yes | Solid: SetMaterialBasedRefinement | no |
+| `set_mesh_properties` | `SetMeshProperties` | mutation | yes | Solid: SetMeshProperties | no |
+| `set_use_for_simulation` | `SetUseForSimulation` | mutation | yes | Solid: SetUseForSimulation | no |
+| `set_use_thin_sheet_mesh_for_shape` | `SetUseThinSheetMeshForShape` | mutation | yes | Solid: SetUseThinSheetMeshForShape | no |
+| `set_mesh_refinement` | `SetMeshRefinement` | mutation | yes | Solid: SetMeshRefinement | no |
 
 ### Transform
 

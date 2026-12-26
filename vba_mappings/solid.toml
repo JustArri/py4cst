@@ -44,7 +44,8 @@ args = [
 
 [[methods]]
 name = 'SetUseIndividualColor'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetUseIndividualColor'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'flag', type = 'bool', default = true },
@@ -52,7 +53,8 @@ args = [
 
 [[methods]]
 name = 'ChangeIndividualColor'
-record_history = false
+cache = true
+flush_cache = 'Solid: ChangeIndividualColor'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'rgb', type = 'float', dimension = 3 },
@@ -130,17 +132,20 @@ args = [{ name = 'offset', type = 'int' }]
 
 [[methods]]
 name = 'AttachActiveWCS'
-record_history = false
+cache = true
+flush_cache = 'Solid: AttachActiveWCS'
 args = [{ name = 'solid_name', type = 'str' }]
 
 [[methods]]
 name = 'BlendEdge'
-record_history = false
+cache = true
+flush_cache = 'Solid: BlendEdge'
 args = [{ name = 'radius', type = 'float' }]
 
 [[methods]]
 name = 'ChamferEdge'
-record_history = false
+cache = true
+flush_cache = 'Solid: ChamferEdge'
 py_name = 'chamfer_edge1_deg'
 args = [
     { name = 'depth', type = 'float' },
@@ -151,7 +156,8 @@ vba_call_args = ['depth', 'angle_deg', false, 'face_id']
 
 [[methods]]
 name = 'ChamferEdge'
-record_history = false
+cache = true
+flush_cache = 'Solid: ChamferEdge'
 py_name = 'chamfer_edge2_deg'
 args = [
     { name = 'depth', type = 'float' },
@@ -162,7 +168,8 @@ vba_call_args = ['depth', 'angle_deg', true, 'face_id']
 
 [[methods]]
 name = 'SliceShape'
-record_history = false
+cache = true
+flush_cache = 'Solid: SliceShape'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'component_name', type = 'str' },
@@ -179,7 +186,8 @@ args = [
 
 [[methods]]
 name = 'ThickenSheetAdvanced'
-record_history = false
+cache = true
+flush_cache = 'Solid: ThickenSheetAdvanced'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'key', type = 'Key' },
@@ -189,7 +197,8 @@ args = [
 
 [[methods]]
 name = 'ShellAdvanced'
-record_history = false
+cache = true
+flush_cache = 'Solid: ShellAdvanced'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'key', type = 'Key' },
@@ -199,7 +208,8 @@ args = [
 
 [[methods]]
 name = 'FillupSpaceAdvanced'
-record_history = false
+cache = true
+flush_cache = 'Solid: FillupSpaceAdvanced'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'component_name', type = 'str' },
@@ -208,32 +218,38 @@ args = [
 
 [[methods]]
 name = 'MoveSelectedFace'
-record_history = false
+cache = true
+flush_cache = 'Solid: MoveSelectedFace'
 args = [{ name = 'delta', type = 'float', dimension = 3 }]
 
 [[methods]]
 name = 'MoveSelectedPlanarFace'
-record_history = false
+cache = true
+flush_cache = 'Solid: MoveSelectedPlanarFace'
 args = [{ name = 'offset', type = 'float' }]
 
 [[methods]]
 name = 'OffsetSelectedFaces'
-record_history = false
+cache = true
+flush_cache = 'Solid: OffsetSelectedFaces'
 args = [{ name = 'offset', type = 'float' }]
 
 [[methods]]
 name = 'RemoveSelectedFaces'
-record_history = false
+cache = true
+flush_cache = 'Solid: RemoveSelectedFaces'
 
 [[methods]]
 name = 'SelectedFaceRadius'
-record_history = false
+cache = true
+flush_cache = 'Solid: SelectedFaceRadius'
 py_name = 'set_selected_face_radius'
 args = [{ name = 'radius', type = 'float' }]
 
 [[methods]]
 name = 'SetMeshStepWidth'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetMeshStepWidth'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'delta', type = 'float', dimension = 3 },
@@ -241,7 +257,8 @@ args = [
 
 [[methods]]
 name = 'SetMeshExtendwidth'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetMeshExtendwidth'
 py_name = 'set_mesh_extend_width'
 args = [
     { name = 'solid_name', type = 'str' },
@@ -250,7 +267,8 @@ args = [
 
 [[methods]]
 name = 'SetAutomeshFixpoints'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetAutomeshFixpoints'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'flag', type = 'bool', default = true },
@@ -258,7 +276,8 @@ args = [
 
 [[methods]]
 name = 'SetMaterialBasedRefinement'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetMaterialBasedRefinement'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'flag', type = 'bool', default = true },
@@ -266,7 +285,8 @@ args = [
 
 [[methods]]
 name = 'SetMeshProperties'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetMeshProperties'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'approx', type = 'MeshApproximation' },
@@ -275,7 +295,8 @@ args = [
 
 [[methods]]
 name = 'SetUseForSimulation'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetUseForSimulation'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'flag', type = 'bool', default = true },
@@ -283,7 +304,8 @@ args = [
 
 [[methods]]
 name = 'SetUseThinSheetMeshForShape'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetUseThinSheetMeshForShape'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'flag', type = 'bool', default = true },
@@ -291,7 +313,8 @@ args = [
 
 [[methods]]
 name = 'SetMeshRefinement'
-record_history = false
+cache = true
+flush_cache = 'Solid: SetMeshRefinement'
 args = [
     { name = 'solid_name', type = 'str' },
     { name = 'edge_refinement', type = 'bool' },

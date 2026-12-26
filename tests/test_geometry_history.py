@@ -128,21 +128,35 @@ class GeometryHistoryTests(unittest.TestCase):
         self.assertTrue(all(e[0] == "direct" for e in self.p.events))
         self.assertFalse(self.p.history.history)
 
-    def test_non_boolean_mutations_and_selection_exceptions(self):
+    def test_all_changes_of_solids_are_recorded(self):
         for method, args in [("delete", ("c:a",)), ("rename", ("c:a", "b")),
             ("change_component", ("c:a", "d")), ("change_material", ("c:a", "PEC")),
-            ("merge_materials_of_component", ("c",)), ("split_shape", ("a", "c"))]:
-            getattr(self.s, method)(*args)
-            self.assertEqual(self.p.events[-1][0], "history")
-        for method, args in [("blend_edge", (1,)), ("chamfer_edge1_deg", (1, 45, 1)),
+            ("merge_materials_of_component", ("c",)), ("split_shape", ("a", "c")),
+            ("blend_edge", (1,)), ("chamfer_edge1_deg", (1, 45, 1)),
             ("chamfer_edge2_deg", (1, 45, 1)), ("slice_shape", ("c:a", "d")),
             ("thicken_sheet_advanced", ("c:a", "Inside", 1)),
             ("shell_advanced", ("c:a", "Inside", 1)),
             ("fillup_space_advanced", ("c:a", "d", "PEC")),
             ("move_selected_face", ((1, 0, 0),)), ("move_selected_planar_face", (1,)),
-            ("offset_selected_faces", (1,)), ("remove_selected_faces", ())]:
-            getattr(self.s, method)(*args)
-            self.assertEqual(self.p.events[-1][0], "direct")
+            ("offset_selected_faces", (1,)), ("remove_selected_faces", ()),
+            ("set_selected_face_radius", (1,)), ("attach_active_wcs", ("c:a",)),
+            ("set_use_individual_color", ("c:a",)), ("change_individual_color", ("c:a", (1, 2, 3))),
+            ("set_mesh_step_width", ("c:a", (1, 1, 1))), ("set_mesh_extend_width", ("c:a", (1, 1, 1))),
+            ("set_automesh_fixpoints", ("c:a",)), ("set_material_based_refinement", ("c:a",)),
+            ("set_mesh_properties", ("c:a", "PBA")), ("set_use_for_simulation", ("c:a", False)),
+            ("set_use_thin_sheet_mesh_for_shape", ("c:a",)),
+            ("set_mesh_refinement", ("c:a", True, 2, False, 1))]:
+            with self.subTest(method=method):
+                count = len(self.p.events)
+                getattr(self.s, method)(*args)
+                self.assertEqual([e[0] for e in self.p.events[count:]], ["history"])
+
+    def test_display_settings_are_not_recorded(self):
+        for method, args in [("set_fast_model_update", ()), ("set_shape_visualization_accuracy2", (50,)),
+                             ("set_shape_visualization_offset", (10,))]:
+            with self.subTest(method=method):
+                getattr(self.s, method)(*args)
+                self.assertEqual(self.p.events[-1][0], "direct")
 
     def test_mapping_generator_matches_tracked_wrappers(self):
         for name in ("solid", "transform"):

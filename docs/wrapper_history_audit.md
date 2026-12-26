@@ -32,8 +32,8 @@ it operates on results rather than constructing the model.
 - STL import setup and Read now use the default recording path; Write remains
   direct to avoid exporting files again on rebuild. Replaying an STL import still
   requires the original file to exist.
-- Solid selection/state-dependent and display/mesh exceptions from the geometry
-  audit remain direct. A default-true wrapper does not override these exceptions.
+- Solid's display and model update settings remain direct. All commands that change
+  a solid are recorded, see the geometry audit.
 - Pick and WCS model commands use their existing recording path with the corrected
   default; callers remain responsible for recording selection/frame setup needed
   by subsequent operations.
@@ -104,7 +104,7 @@ explicit direct exceptions are listed by Python name.
 | `port` / `Port` | yes | 35 | 2 | 17 | 3 | - |
 | `post_process_1d` / `PostProcess1D` | no (explicit) | 0 | 0 | 0 | 10 | - |
 | `rotate` / `Rotate` | yes | 32 | 2 | 0 | 0 | - |
-| `solid` / `Solid` | yes | 10 | 10 | 0 | 0 | `set_use_individual_color`, `change_individual_color`, `set_fast_model_update`, `set_shape_visualization_accuracy2`, `set_shape_visualization_offset`, `attach_active_wcs`, `blend_edge`, `chamfer_edge1_deg`, `chamfer_edge2_deg`, `slice_shape`, `thicken_sheet_advanced`, `shell_advanced`, `fillup_space_advanced`, `move_selected_face`, `move_selected_planar_face`, `offset_selected_faces`, `remove_selected_faces`, `set_selected_face_radius`, `set_mesh_step_width`, `set_mesh_extend_width`, `set_automesh_fixpoints`, `set_material_based_refinement`, `set_mesh_properties`, `set_use_for_simulation`, `set_use_thin_sheet_mesh_for_shape`, `set_mesh_refinement` |
+| `solid` / `Solid` | yes | 33 | 33 | 0 | 0 | `set_fast_model_update`, `set_shape_visualization_accuracy2`, `set_shape_visualization_offset` |
 | `solver_parameter` / `SolverParameter` | yes | 0 | 0 | 0 | 7 | - |
 | `sphere` / `Sphere` | yes | 12 | 1 | 0 | 0 | - |
 | `stl` / `STL` | yes | 0 | 0 | 0 | 12 | `write` |

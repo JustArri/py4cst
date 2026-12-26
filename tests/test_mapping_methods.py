@@ -1,6 +1,7 @@
 """Values, names and return values of individual mapped methods."""
 import ast
 import math
+import os
 import unittest
 import warnings
 from test_geometry_history import ROOT, Provider, Solid, generated_class
@@ -126,7 +127,8 @@ class MappingMethodTests(unittest.TestCase):
     def test_individual_color_names_the_solid(self):
         p = Provider()
         Solid(p).set_use_individual_color("c:s", False)
-        self.assertEqual(p.events, [("direct", "Solid", "SetUseIndividualColor", ("c:s", False))])
+        self.assertEqual(p.events, [("history", "Solid: SetUseIndividualColor:0",
+                                     'Solid.SetUseIndividualColor("c:s", False)' + os.linesep)])
 
     def test_queries_send_all_arguments_cst_requires(self):
         for wrapper, method, args, native, sent in (

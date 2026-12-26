@@ -297,6 +297,93 @@ class CSTGeometryTests(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertIn("opened", result.stdout, result.stderr)
 
+    def test_solid_changes_survive_rebuild(self):
+        from py4cst.cst.wrappers import Brick, Component, Cylinder, Pick, WCS
+        solid, pick, wcs, brick = self.solid, Pick(self.project), WCS(self.project), Brick(self.project)
+        cylinder = Cylinder(self.project)
+        half = 0.1 * 0.5 ** 0.5
+        steps = (
+            ("blend", "edge", (1, 0.5, 1), lambda s, x: solid.blend_edge(0.1)),
+            ("chamfer1", "edge", (1, 0.5, 1), lambda s, x: solid.chamfer_edge1_deg(
+                0.1, 30, pick.get_face_id_from_point(s, (x + 0.5, 0.5, 1)))),
+            ("chamfer2", "edge", (1, 0.5, 1), lambda s, x: solid.chamfer_edge2_deg(
+                0.1, 30, pick.get_face_id_from_point(s, (x + 0.5, 0.5, 1)))),
+            ("shell", "face", (0.5, 0.5, 1),
+             lambda s, x: solid.shell_advanced(s, solid.Key.INSIDE, 0.1, True)),
+            ("sheet", None, None, lambda s, x: solid.thicken_sheet_advanced(
+                s, solid.Key.OUTSIDE, 0.1, True)),
+            ("move", "face", (0.5, 0.5, 1), lambda s, x: solid.move_selected_face((0, 0, 0.3))),
+            ("planar", "face", (0.5, 0.5, 1), lambda s, x: solid.move_selected_planar_face(0.2)),
+            ("offset", "face", (0.5, 0.5, 1), lambda s, x: solid.offset_selected_faces(0.4)),
+            ("remove", "face", (0.9 + half, 0.5, 0.9 + half),
+             lambda s, x: solid.remove_selected_faces()),
+            ("cylinder", "face", (1, 0.5, 0.5), lambda s, x: solid.set_selected_face_radius(0.4)),
+            ("slice", None, None, lambda s, x: solid.slice_shape("slice", "cell")),
+        )
+        changed = set()
+        for i, (name, kind, point, change) in enumerate(steps):
+            x, shape = 3 * i, f"cell:{name}"
+            if name == "cylinder":
+                cylinder.reset()
+                cylinder.set_name(name)
+                cylinder.set_component("cell")
+                cylinder.set_material("PEC")
+                cylinder.set_axis("z")
+                cylinder.set_outer_radius(0.5)
+                cylinder.set_inner_radius(0)
+                cylinder.set_x_center(x + 0.5)
+                cylinder.set_y_center(0.5)
+                cylinder.set_z_range(0, 1)
+                cylinder.set_num_segments(0)
+                cylinder.create()
+            else:
+                brick.reset()
+                brick.set_name(name)
+                brick.set_component("cell")
+                brick.set_material("PEC")
+                brick.set_x_range(x, x + 1)
+                brick.set_y_range(0, 1)
+                brick.set_z_range(0, 0 if name == "sheet" else 1)
+                brick.create()
+            pick.clear_all_picks()
+            if name == "remove":
+                pick.pick_edge_from_point(shape, (x + 1, 0.5, 1))
+                solid.blend_edge(0.1)
+                pick.clear_all_picks()
+            if name == "slice":
+                wcs.set_mode(WCS.Mode.LOCAL)
+                wcs.set_origin((0, 0, 0.3))
+            if kind:
+                getattr(pick, f"pick_{kind}_from_point")(shape, (x + point[0], *point[1:]))
+            before = self.volume(shape)
+            with self.subTest(change=name):
+                change(shape, x)
+                self.assertNotAlmostEqual(self.volume(shape), before, places=4)
+                changed.add(name)
+        self.assertEqual(len(changed), len(steps))
+        solid.attach_active_wcs("cell:blend")
+        wcs.set_mode(WCS.Mode.GLOBAL)
+        solid.change_individual_color("cell:move", (10, 20, 30))
+        solid.set_use_individual_color("cell:move")
+        solid.set_mesh_step_width("cell:move", (0.1, 0.1, 0.1))
+        solid.set_mesh_extend_width("cell:move", (0.1, 0.1, 0.1))
+        solid.set_automesh_fixpoints("cell:move", False)
+        solid.set_material_based_refinement("cell:move")
+        solid.set_mesh_properties("cell:move", solid.MeshApproximation.STAIRCASE)
+        solid.set_use_for_simulation("cell:move", False)
+        solid.set_use_thin_sheet_mesh_for_shape("cell:move", False)
+        solid.set_mesh_refinement("cell:move", True, 2, True, 3)
+        Component(self.project).create("fill")
+        solid.fillup_space_advanced("space", "fill", "Vacuum")
+        volumes = {name: self.volume(name) for name in self.names()}
+        self.assertIn("fill:space", volumes)
+        self.assertEqual(len(volumes), len(steps) + 2)  # The sliced part and the filled space
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.names(), set(volumes))
+        for name, volume in volumes.items():
+            with self.subTest(name=name):
+                self.assertAlmostEqual(self.volume(name), volume, places=6)
+
     def test_waveguide_port_mode_line(self):
         from py4cst.cst.wrappers import Port
         self.brick("a", 0, 1)
