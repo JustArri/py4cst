@@ -11,3 +11,22 @@ Added VBA mappings. VBA wrappers are now generated automatically from TOML files
 # Usage
 
 Check the *examples* directory.
+
+## Geometry history
+
+See [geometry history policy and CST verification](docs/geometry_history.md) for
+Solid/Transform recording defaults, manual batching, direct-call ordering, and replay checks.
+
+History recording is enabled by default for generated model wrappers, including
+Brick and Material. Ordinary `create()` calls record their queued configuration.
+See the [complete wrapper audit](docs/wrapper_history_audit.md) for runtime/display
+exceptions, regeneration instructions, and compatibility details.
+
+Generated methods accept a keyword-only `flush_cache: Optional[str]` override, with defaults from their
+mappings. For example, use `brick.create(flush_cache=None)` to queue creation and
+`project.generate_history_list_from_cache("Batch")` to execute the batch together.
+
+Generated methods also accept keyword-only `cache`, defaulting to the mapping.
+For example, `component.create("cell", cache=True, flush_cache=None)` queues an
+ordinarily immediate command. Queries and explicitly direct methods reject
+`cache=True`; `save_history=False` remains the way to disable recording.
