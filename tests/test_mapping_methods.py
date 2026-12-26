@@ -2,6 +2,7 @@
 import ast
 import math
 import unittest
+import warnings
 from test_geometry_history import ROOT, Provider, Solid, generated_class
 from tools.generate_vba_wrappers import WrapperGen
 
@@ -106,6 +107,21 @@ class MappingMethodTests(unittest.TestCase):
         for wrapper, enum in (("floquet_port", "Position"), ("fd_solver", "ExcitationPort")):
             values = getattr(generated_class(wrapper), enum)
             self.assertEqual([values.Z_MIN.value, values.Z_MAX.value], ["Zmin", "Zmax"])
+
+    def test_picks_are_sent_with_their_coordinates(self):
+        for wrapper in ("discrete_port", "discrete_face_port", "lumped_element",
+                        "lumped_face_element"):
+            for point in (1, 2):
+                method = f"set_pick_as_point{point}"
+                with self.subTest(wrapper=wrapper, method=method):
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("error")
+                        name, args = self.cached_args(wrapper, method, (1.5, "-gap/2", 0))
+                    self.assertEqual((name, args), (f"SetP{point}", [True, 1.5, "-gap/2", 0]))
+                    with self.assertWarnsRegex(UserWarning, "coordinates") as caught:
+                        name, args = self.cached_args(wrapper, method)
+                    self.assertEqual(caught.filename, __file__)
+                    self.assertEqual((name, args), (f"SetP{point}", [True, 0, 0, 0]))
 
     def test_individual_color_names_the_solid(self):
         p = Provider()

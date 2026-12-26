@@ -238,14 +238,64 @@ class CSTGeometryTests(unittest.TestCase):
         port.set_number(3)
         port.set_type(DiscreteFacePort.PortType.SPARAMETER)
         port.set_impedance(75)
-        port.set_pick_as_point1()
-        port.set_pick_as_point2()
+        port.set_pick_as_point1((1, 0.5, 0))
+        port.set_pick_as_point2((2, 0.5, 0))
         port.set_monitor(True)
         port.create()
         port_type, impedance, _, _, _, monitor = port.get_properties(3)
         self.assertEqual(port_type, DiscreteFacePort.PortType.SPARAMETER)
         self.assertEqual((impedance, monitor), (75, True))
         self.assertIsNone(port.get_properties(4))
+
+    def test_picked_elements_survive_reopening(self):
+        import subprocess
+        import tempfile
+        from py4cst.cst.wrappers import (
+            DiscreteFacePort, DiscretePort, LumpedElement, LumpedFaceElement, Pick)
+        self.brick("a", 0, 1)
+        self.brick("b", 2, 3)
+        pick = Pick(self.project)
+        for cls, name in ((DiscreteFacePort, 1), (DiscretePort, 2), (LumpedElement, "R"),
+                          (LumpedFaceElement, "RF")):
+            on_face = cls in (DiscreteFacePort, LumpedFaceElement)
+            z = {DiscreteFacePort: 0, LumpedFaceElement: 1, DiscretePort: 0, LumpedElement: 1}[cls]
+            y = 0.5 if on_face else 0
+            pick.clear_all_picks()
+            for solid, x in (("cell:a", 1), ("cell:b", 2)):
+                if on_face:
+                    pick.pick_edge_from_point(solid, (x, y, z))
+                else:
+                    pick.pick_point_from_coordinates((x, y, z))
+            element = cls(self.project)
+            element.reset()
+            if isinstance(name, int):
+                element.set_number(name)
+                element.set_type("Sparameter")
+                element.set_impedance(50)
+            else:
+                element.set_name(name)
+                element.set_type(cls.Type.RLC_SERIAL)
+                element.set_resistance(50)
+            element.set_pick_as_point1((1, y, z))
+            element.set_pick_as_point2((2, y, z))
+            element.create()
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "picks.cst")
+            self.project.save(path)
+            self.project.close()
+            self.setUp()
+            # CST shows the error in a dialog, which blocks until the time limit. Quiet mode
+            # would hide it, so another CST opens the project in the normal mode.
+            code = ("import sys; sys.path.insert(0, sys.argv[1])\n"
+                    "from py4cst.cst import Interface\n"
+                    "i = Interface(start_mode=Interface.StartMode.New)\n"
+                    "i.set_quiet_mode(False)\n"
+                    "i.open_project(sys.argv[2]).close()\n"
+                    "i.close()\nprint('opened')")
+            source = str(Path(__file__).resolve().parents[1] / "src")
+            result = subprocess.run([sys.executable, "-c", code, source, path], timeout=120,
+                                    capture_output=True, text=True)
+            self.assertIn("opened", result.stdout, result.stderr)
 
     def test_waveguide_port_mode_line(self):
         from py4cst.cst.wrappers import Port

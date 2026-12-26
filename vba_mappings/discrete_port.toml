@@ -1,6 +1,10 @@
 object = 'DiscretePort'
 
 [[imports]]
+module = '..pick_coords'
+attribute = 'get_pick_coords'
+
+[[imports]]
 module = '.port'
 attribute = 'Port'
 
@@ -94,8 +98,10 @@ vba_call_args = [false, 'coords[0]', 'coords[1]', 'coords[2]']
 [[methods]]
 name = 'SetP1'
 py_name = 'set_pick_as_point1'
+description = 'Uses a pick as point 1. Pass its coordinates, CST needs them to open the saved project.'
 cache = true
-vba_call_args = [true, 0, 0, 0]
+args = [{ name = 'coords', type = 'float', dimension = 3, optional = true, default = {} }]
+vba_call_args = [true, '*get_pick_coords(coords)']
 
 [[methods]]
 name = 'SetP2'
@@ -109,8 +115,10 @@ vba_call_args = [false, 'coords[0]', 'coords[1]', 'coords[2]']
 [[methods]]
 name = 'SetP2'
 py_name = 'set_pick_as_point2'
+description = 'Uses a pick as point 2. Pass its coordinates, CST needs them to open the saved project.'
 cache = true
-vba_call_args = [true, 0, 0, 0]
+args = [{ name = 'coords', type = 'float', dimension = 3, optional = true, default = {} }]
+vba_call_args = [true, '*get_pick_coords(coords)']
 
 [[methods]]
 name = 'InvertDirection'
