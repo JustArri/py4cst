@@ -16,6 +16,16 @@ To run the library directly from a clone of the repository without installing it
 python tools/generate_vba_wrappers.py vba_mappings src/py4cst/cst/wrappers
 ```
 
+## Update 0.5.0
+
+Scripts written for 0.4.0 work without changes.
+
+- New curves: `EdgeCurve` copies picked edges, `LoftCurves` connects closed curves into a surface or a solid, and `HelicalCurve` creates helices (only CST 2027, use `AnalyticalCurve` in CST 2024).
+- `STEP` imports and exports solids. CST ignores the unit of the file unless you call both `set_version()` and `set_scale_to_unit()`.
+- `Touchstone` exports S-, Y- and Z-parameters.
+- `Solid.create_shape_from_faces` copies picked faces into a sheet, and `TraceFromCurve.set_delete_curve(False)` keeps the curve.
+- Only in CST 2027: `Solid.do_these_geometrically_intersect`, `Solid.merge_solids_with_same_material_name` and `Wire.does_exist`.
+
 ## Update 0.4.0
 
 Support for CST Studio Suite 2027 next to 2024, many fixes, and new curves, solid queries, picks and solver settings. Some existing scripts need changes, and some results can change because CST now gets settings that were lost before. Read the [release notes](https://github.com/JustArri/py4cst/blob/v0.4.0/docs/release_notes_0.4.0.md) before you update. The main changes for existing scripts:
