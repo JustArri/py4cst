@@ -1171,6 +1171,65 @@ class CSTGeometryTests(unittest.TestCase):
             self.assertEqual(step.get_id(file("all")), 2)
             self.assertEqual(step.get_id(file("one")), 1)
 
+    def test_monitor_subvolume(self):
+        import shutil
+        import tempfile
+        from py4cst.cst.wrappers import Boundary, DiscretePort, FarfieldPlot, Monitor, Solver, Units
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        Units(self.project).set_geometry_unit("mm")
+        Units(self.project).set_frequency_unit("GHz")
+        self.project.set_solver_type("HF Time Domain")
+        boundary = Boundary(self.project)
+        for side in ("x_min", "x_max", "y_min", "y_max", "z_min", "z_max"):
+            getattr(boundary, f"set_type_{side}")(Boundary.BoundaryType.EXPANDED_OPEN)
+        solver = Solver(self.project)
+        solver.set_frequency_range(1, 10)
+        port = DiscretePort(self.project)
+        port.reset()
+        port.set_number(1)
+        port.set_type("SParameter")
+        port.set_impedance(50)
+        port.set_point1((0, 0, 0))
+        port.set_point2((0, 0, 4))
+        port.create()
+        # Another order of the numbers gives other ranges, or some that end before they start
+        low, high = (-2, -3, -4), (5, 6, 7)
+        monitor = Monitor(self.project)
+        for name, field in (("far", Monitor.FieldType.FARFIELD), ("e", Monitor.FieldType.E_FIELD)):
+            monitor.reset()
+            monitor.set_name(name)
+            monitor.set_domain(Monitor.Domain.FREQUENCY)
+            monitor.set_field_type(field)
+            monitor.set_frequency(5)
+            monitor.set_use_subvolume(True)
+            monitor.set_subvolume(low, high)
+            monitor.create()
+        self.project.save(str(Path(folder, "p.cst")))
+        self.assertIs(solver.start(), True)
+
+        self.assertIn("Farfields\\far [1]", self.project.get_modeler().get_tree_items())
+        self.project.select_tree_item("Farfields\\far [1]")
+        plot = FarfieldPlot(self.project)
+        plot.reset()
+        plot.set_plot_type("3d")
+        plot.set_plot_mode("directivity")
+        plot.set_scale_linear(False)
+        plot.plot()
+        self.assertAlmostEqual(plot.get_max_value(), 1.76, delta=0.3)  # Short dipole
+
+        self.assertIn("2D/3D Results\\E-Field\\e [1]", self.project.get_modeler().get_tree_items())
+        self.project.select_tree_item("2D/3D Results\\E-Field\\e [1]")
+        file = Path(folder, "e.txt")
+        self.project.get_modeler().run_vba(
+            f'With ASCIIExport\n.Reset\n.FileName "{file}"\n.Mode "FixedWidth"\n.Step 1\n.Execute\nEnd With')
+        points = [tuple(map(float, line.split()[:3])) for line in file.read_text().splitlines()[2:]
+                  if line.strip()]
+        for axis in range(3):
+            values = [point[axis] for point in points]
+            self.assertAlmostEqual(min(values), low[axis], places=3)
+            self.assertAlmostEqual(max(values), high[axis], places=3)
+
     def test_touchstone_export(self):
         import shutil
         import tempfile

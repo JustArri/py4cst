@@ -49,6 +49,10 @@ class MappingMethodTests(unittest.TestCase):
             self.assertEqual(name, "Transparency")
             self.assertAlmostEqual(args[0], transparency)
 
+    def test_monitor_subvolume_is_sent_as_ranges(self):
+        self.assertEqual(self.cached_args("monitor", "set_subvolume", (1, 2, 3), (4, 5, 6)),
+                         ("SetSubvolume", [1, 4, 2, 5, 3, 6]))
+
     def test_mesh_adaption_methods_are_all_reachable(self):
         for method, args, native in (
                 ("set_cell_increase_factor", (0.5,), "CellIncreaseFactor"),
