@@ -325,6 +325,19 @@ class MappingMethodTests(unittest.TestCase):
                 p = QueryProvider(values=(False, "", 0.0, 0.0, 0.0, 0.0, *([0.0] * (len(extra) - 1)), False))
                 self.assertIsNone(cls(p).get_properties(4))
 
+    def test_time_domain_solver_excitations_and_frequencies(self):
+        solver = generated_class("hf_solver")
+        for method, args, native, sent in (
+                ("set_excitation", (solver.ListedExcitation.PORT_MODE, "2"),
+                 "SetExcitation", ["portmode", "2", 1, "Default", "Default", "Default", True]),
+                ("set_excitation", ("planewave", "1", 1, -40, 0, 5.5, False),
+                 "SetExcitation", ["planewave", "1", 1, -40, 0, 5.5, False]),
+                ("set_additional_frequencies", ([2.25, 3],), "AdditionalFrequencies", ["2.25;3"]),
+                ("set_frequency_sample_rule", (solver.FrequencySampleRule.STEP,),
+                 "FrequencySampleRuleLin", ["Step"])):
+            with self.subTest(method=method, args=args):
+                self.assertEqual(self.cached_args("hf_solver", method, *args), (native, sent))
+
     def test_line_is_not_taken_for_the_vba_statement(self):
         p = Provider()
         generated_class("line")(p).set_end_point_x(4, cache=True, flush_cache=None)

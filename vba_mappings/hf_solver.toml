@@ -66,6 +66,39 @@ values = ['Standard', 'Generalized', 'Automatic']
 name = 'SubcycleState'
 values = ['Automatic', 'Activate', 'Deactivate']
 
+[[enums]]
+name = 'ListedExcitation'
+values = [
+    { name = 'PORT_MODE', value = 'portmode' },
+    { name = 'PLANE_WAVE', value = 'planewave' },
+    { name = 'FIELD_SOURCE', value = 'fieldsource' },
+    { name = 'SIMULTANEOUS', value = 'simultaneous' },
+]
+
+# The CST help and even the error message say 'Steps', but CST 2027 accepts only 'Step'
+[[enums]]
+name = 'FrequencySampleRule'
+values = ['Samples', 'Step', 'Automatic']
+
+[[enums]]
+name = 'LogFrequencySampleRule'
+values = ['Samples', 'Automatic']
+
+[[enums]]
+name = 'PhaseReference'
+values = ['Center', 'User']
+
+[[enums]]
+name = 'SignConvention'
+values = [
+    { name = 'CST_2026', value = '2026' },
+    { name = 'CST_2027', value = '2027' },
+]
+
+[[enums]]
+name = 'Method'
+values = ['Hexahedral', 'Hexahedral TLM']
+
 [[methods]]
 name = 'TimeBetweenUpdates'
 py_name = 'set_time_between_updates'
@@ -1075,3 +1108,244 @@ args = [
 name = 'AKSGetNumberOfModes'
 py_name = 'get_aks_number_of_modes'
 return_type = 'int'
+
+[[methods]]
+name = 'Reset'
+py_name = 'reset'
+description = "Resets the solver settings except the frequency range. The CST help does not describe this setting for the time domain solver."
+
+[[methods]]
+name = 'Method'
+py_name = 'set_method'
+description = "Selects the time domain solver (Hexahedral) or the TLM solver. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'method', type = 'Method' },
+]
+
+[[methods]]
+name = 'ResetExcitationList'
+py_name = 'reset_excitation_list'
+description = "Removes all excitations selected by activate_excitation(), add_to_excitation_list() and set_excitation(). Only available since CST 2027."
+
+[[methods]]
+name = 'ActivateExcitation'
+py_name = 'activate_excitation'
+description = "Selects an excitation for the next simulation. CST uses the selection only after set_stimulation_by_selected_port(). The name is the port number for a port, for example '1'. The mode matters only for waveguide ports with several modes. Only available since CST 2027."
+args = [
+    { name = 'excitation_type', type = 'ListedExcitation' },
+    { name = 'name', type = 'str' },
+    { name = 'mode', type = 'int', default = 1 },
+    { name = 'active', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'AddToExcitationList'
+py_name = 'add_to_excitation_list'
+description = "Like activate_excitation() with active=True. Only available since CST 2027."
+args = [
+    { name = 'excitation_type', type = 'ListedExcitation' },
+    { name = 'name', type = 'str' },
+    { name = 'mode', type = 'int', default = 1 },
+]
+
+[[methods]]
+name = 'SetExcitation'
+py_name = 'set_excitation'
+description = "Like activate_excitation(), with an own accuracy and an own frequency interval of the field monitors to store. None uses the settings of the solver. Only available since CST 2027."
+args = [
+    { name = 'excitation_type', type = 'ListedExcitation' },
+    { name = 'name', type = 'str' },
+    { name = 'mode', type = 'int', default = 1 },
+    { name = 'accuracy_db', type = 'float', optional = true, default = {} },
+    { name = 'f_min', type = 'float', optional = true, default = {} },
+    { name = 'f_max', type = 'float', optional = true, default = {} },
+    { name = 'active', type = 'bool', default = true },
+]
+vba_call_args = ["str(getattr(excitation_type, 'value', excitation_type))", "name", "mode", "'Default' if accuracy_db is None else accuracy_db", "'Default' if f_min is None else f_min", "'Default' if f_max is None else f_max", "active"]
+
+[[methods]]
+name = 'PhaseReferenceFrequency'
+py_name = 'set_phase_reference_frequency'
+description = "Reference frequency of phase shifts. The frequency is used only with PhaseReference.USER. Only available since CST 2027."
+args = [
+    { name = 'reference', type = 'PhaseReference' },
+    { name = 'frequency', type = 'float', default = 0 },
+]
+
+[[methods]]
+name = 'FrequencySampleRuleLin'
+py_name = 'set_frequency_sample_rule'
+description = "Chooses whether set_number_of_frequency_samples(), set_frequency_step() or CST decides about the linearly distributed frequency samples. Only available since CST 2027."
+args = [
+    { name = 'rule', type = 'FrequencySampleRule' },
+]
+
+[[methods]]
+name = 'FrequencySampleRuleLog'
+py_name = 'set_log_frequency_sample_rule'
+description = "Chooses whether set_number_of_log_frequency_samples() or CST decides about the logarithmically distributed frequency samples. Only available since CST 2027."
+args = [
+    { name = 'rule', type = 'LogFrequencySampleRule' },
+]
+
+[[methods]]
+name = 'FrequencyStep'
+py_name = 'set_frequency_step'
+description = "Distance of the frequency samples. Used only with FrequencySampleRule.STEP. Only available since CST 2027."
+args = [
+    { name = 'step', type = 'float' },
+]
+
+[[methods]]
+name = 'AdditionalFrequencies'
+py_name = 'set_additional_frequencies'
+description = "Additional frequency samples. Switch them on with set_use_additional_frequencies(). Only available since CST 2027."
+args = [
+    { name = 'frequencies', type = 'list[float]' },
+]
+vba_call_args = ["';'.join(str(f) for f in frequencies)"]
+
+[[methods]]
+name = 'UseAdditionalFrequencies'
+py_name = 'set_use_additional_frequencies'
+description = "Only available since CST 2027."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'DiscreteElementSignConvention'
+py_name = 'set_discrete_element_sign_convention'
+description = "Direction of voltages and currents of discrete ports, lumped elements and monitors. CST changed it in version 2027. Only available since CST 2027."
+args = [
+    { name = 'convention', type = 'SignConvention' },
+]
+
+[[methods]]
+name = 'RemoveAllStopCriteria'
+py_name = 'remove_all_stop_criteria'
+
+[[methods]]
+name = 'UseDoublePrecision'
+py_name = 'set_use_double_precision'
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'UseParallelization'
+py_name = 'set_use_parallelization'
+description = "The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'MaximumNumberOfCPUDevices'
+py_name = 'set_max_number_of_cpu_devices'
+description = "Number of CPU sockets to use. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'number', type = 'int' },
+]
+
+[[methods]]
+name = 'MaximumNumberOfGPUs'
+py_name = 'set_max_number_of_gpus'
+description = "Has an effect only with hardware acceleration. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'number', type = 'int' },
+]
+
+[[methods]]
+name = 'RemoteCalculation'
+py_name = 'set_use_remote_calculation'
+description = "Submits the simulation to the network instead of running it on this computer. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'UseSensitivityAnalysis'
+py_name = 'set_use_sensitivity_analysis'
+description = "The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'WaveguideBroadband'
+py_name = 'set_waveguide_broadband'
+description = "Broadband boundary condition of inhomogeneous waveguide ports. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'SetBBPSamples'
+py_name = 'set_number_of_broadband_port_samples'
+description = "Number of frequency points of broadband ports. More points are more accurate, but slower. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'num_samples', type = 'int' },
+]
+
+[[methods]]
+name = 'UseOpenBoundaryForHigherModes'
+py_name = 'set_use_open_boundary_for_higher_modes'
+description = "Absorbs higher modes which are not considered at waveguide ports. The CST help does not describe this setting for the time domain solver."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'TreatSIasPECFullDeembedding'
+py_name = 'set_treat_surface_impedance_as_pec_full_deembedding'
+description = "Treats surface impedance materials as PEC in the accuracy enhancement of inhomogeneous ports. Only available since CST 2027."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'TimestepReduction'
+py_name = 'set_timestep_reduction'
+description = "The CST help lists only its default value, 0.45. It did not change the time step of simple models in CST 2024, set_time_step_stability_factor() does."
+args = [
+    { name = 'factor', type = 'float' },
+]
+
+[[methods]]
+name = 'NumberOfSubcycles'
+py_name = 'set_number_of_subcycles'
+description = "The CST help lists only its default value, 4."
+args = [
+    { name = 'number', type = 'int' },
+]
+
+[[methods]]
+name = 'SubcycleFillLimit'
+py_name = 'set_subcycle_fill_limit'
+description = "The CST help lists only its default value, 70."
+args = [
+    { name = 'percentage', type = 'float' },
+]
+
+[[methods]]
+name = 'SetSubgridCycleState'
+py_name = 'set_subgrid_cycle_state'
+description = "The CST help lists only its default value, Automatic."
+args = [
+    { name = 'state', type = 'SubcycleState' },
+]
+
+[[methods]]
+name = 'EigenmodeSolverMultiLevelPasses'
+py_name = 'set_eigenmode_solver_multi_level_passes'
+description = "Maximum number of passes with a stronger refinement of the tetrahedral mesh."
+args = [
+    { name = 'max_passes', type = 'int' },
+]
+
+[[methods]]
+name = 'GetTimeStep'
+py_name = 'get_time_step'
+return_type = 'float'
+description = "Time step of the last simulation, 0 before it. The CST help does not describe this setting for the time domain solver."

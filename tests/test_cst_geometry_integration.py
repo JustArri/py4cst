@@ -1178,6 +1178,115 @@ if sys.argv[3] == "fail":
         with self.assertRaises(Exception):  # CST has really read the command
             signal.resample_excitation_signal("missing", 0, 2, 0.01, "High Frequency")
 
+    def test_time_domain_solver_settings_are_accepted(self):
+        from py4cst.cst.wrappers import Solver
+        solver = Solver(self.project)
+        solver.set_frequency_range(1, 10)
+        for method in Solver.Method:
+            solver.set_method(method)
+        solver.set_method(Solver.Method.HEXAHEDRAL)
+        for state in Solver.SubcycleState:
+            solver.set_subgrid_cycle_state(state)
+        solver.set_timestep_reduction(0.4)
+        solver.set_number_of_subcycles(3)
+        solver.set_subcycle_fill_limit(60)
+        solver.set_eigenmode_solver_multi_level_passes(2)
+        solver.add_stop_criterion("All S-Parameters", 0.02, 1, True)
+        solver.remove_all_stop_criteria()
+        solver.set_use_double_precision()
+        solver.set_use_parallelization()
+        solver.set_max_number_of_cpu_devices(2)
+        solver.set_max_number_of_gpus(1)
+        solver.set_use_remote_calculation(False)
+        solver.set_use_sensitivity_analysis(False)
+        solver.set_waveguide_broadband()
+        solver.set_number_of_broadband_port_samples(5)
+        solver.set_use_open_boundary_for_higher_modes()
+        if "2024" not in self.interface.get_version():
+            for excitation in Solver.ListedExcitation:
+                solver.activate_excitation(excitation, "1", active=False)
+            solver.add_to_excitation_list(Solver.ListedExcitation.PLANE_WAVE, "1")
+            solver.set_excitation(Solver.ListedExcitation.PORT_MODE, "1", 1, -40, 2, 5)
+            solver.set_excitation(Solver.ListedExcitation.PORT_MODE, "1", active=False)
+            solver.reset_excitation_list()
+            solver.set_phase_reference_frequency(Solver.PhaseReference.USER, 3)
+            solver.set_phase_reference_frequency(Solver.PhaseReference.CENTER)
+            for rule in Solver.FrequencySampleRule:
+                solver.set_frequency_sample_rule(rule)
+            for rule in Solver.LogFrequencySampleRule:
+                solver.set_log_frequency_sample_rule(rule)
+            for convention in Solver.SignConvention:
+                solver.set_discrete_element_sign_convention(convention)
+            solver.set_treat_surface_impedance_as_pec_full_deembedding()
+        self.project.get_modeler().full_history_rebuild()
+
+    def test_time_domain_solver_settings_take_effect(self):
+        import shutil
+        import tempfile
+        from py4cst.cst import ResultModule, Results
+        from py4cst.cst.wrappers import DiscretePort, Solver, Units
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = str(Path(folder, "p.cst"))
+        Units(self.project).set_geometry_unit("mm")
+        Units(self.project).set_frequency_unit("GHz")
+        self.project.set_solver_type("HF Time Domain")
+        solver = Solver(self.project)
+        solver.set_frequency_range(1, 10)
+        for number, x in ((1, 0), (2, 8)):
+            port = DiscretePort(self.project)
+            port.reset()
+            port.set_number(number)
+            port.set_type("SParameter")
+            port.set_impedance(50)
+            port.set_point1((x, 0, 0))
+            port.set_point2((x, 0, 4))
+            port.create()
+        self.project.save(path)
+        self.assertEqual(solver.get_time_step(), 0)
+
+        def simulate():
+            self.assertIs(solver.start(), True)
+            self.project.save(path)
+            results = Results(path, allow_interactive=True).get_3d()
+            return {
+                item.split("\\")[-1]:
+                    [round(value, 4) for value in results.get_result_item(item).get_x_data()]
+                for item in results.get_tree_items(ResultModule.ItemFilter.ZERO_D_ONE_D)
+                if item.startswith("1D Results\\S-Parameters\\")}
+
+        if "2024" in self.interface.get_version():
+            samples = [1, 3.25, 5.5, 7.75, 10]
+            solver.set_number_of_frequency_samples(5)
+            solver.set_stimulation_by_port(1)
+            solver.set_time_step_stability_factor(0.5)
+            self.assertEqual(simulate(), {"S1,1": samples, "S2,1": samples})
+            short_step = solver.get_time_step()
+            self.assertGreater(short_step, 0)
+            solver.reset()
+            samples = simulate()
+            self.assertEqual(set(samples), {"S1,1", "S2,1", "S1,2", "S2,2"})
+            self.assertEqual((samples["S1,1"][0], samples["S1,1"][-1]), (1, 10))
+            self.assertGreater(len(samples["S1,1"]), 100)
+            self.assertAlmostEqual(solver.get_time_step() / short_step, 2, 2)
+            return
+        solver.set_stimulation_by_selected_port()
+        solver.reset_excitation_list()
+        solver.activate_excitation(Solver.ListedExcitation.PORT_MODE, "2")
+        solver.set_frequency_sample_rule(Solver.FrequencySampleRule.STEP)
+        solver.set_frequency_step(1)
+        solver.set_number_of_log_frequency_samples(0)
+        samples = [float(frequency) for frequency in range(1, 11)]
+        self.assertEqual(simulate(), {"S1,2": samples, "S2,2": samples})
+        solver.activate_excitation(Solver.ListedExcitation.PORT_MODE, "2", active=False)
+        solver.set_excitation(Solver.ListedExcitation.PORT_MODE, "1", accuracy_db=-25)
+        solver.set_frequency_sample_rule(Solver.FrequencySampleRule.SAMPLES)
+        solver.set_number_of_frequency_samples(4)
+        solver.set_additional_frequencies([2.25, 3.5])
+        solver.set_use_additional_frequencies()
+        samples = [1, 2.25, 3.5, 4, 7, 10]
+        self.assertEqual(simulate(), {"S1,1": samples, "S2,1": samples})
+
     def test_solver_start_reports_success(self):
         import shutil
         import tempfile
