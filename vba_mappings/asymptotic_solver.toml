@@ -264,4 +264,191 @@ python_return_type = 'bool'
 map_return_value = "bool(__retval__)"
 return_value_description = "success"
 
-# TODO: implement methods starting at "Detailed Solver Control Options"
+# Detailed solver control options, only used if the accuracy level is CUSTOM
+
+[[methods]]
+name = 'SetSolverIncludeMetallicEdgeDiffraction'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'Set'
+py_name = 'set_mesh_max_wedge_length_per_lambda'
+args = [{ name = 'value', type = 'float' }]
+vba_call_args = ["'MeshMaxWedgeLengthPerLambda'", 'value']
+
+[[methods]]
+name = 'SetSolverExitBlockageCheck'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'StoreResultsInCache'
+py_name = 'set_store_results_in_cache'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'StorePOResults'
+py_name = 'set_store_po_results'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetMeshCurved'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'Set'
+py_name = 'set_mesh_use_curvature_extraction'
+args = [{ name = 'flag', type = 'bool', default = true }]
+vba_call_args = ["'MeshUseCurvatureExtraction'", 'flag']
+
+[[methods]]
+name = 'SetMeshNormalTolerance'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetMeshSurfaceTolerance'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetMeshMaxEdgeLengthPerLambda'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetMeshMaxEdgeLengthPerDiagonal'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverAllowStorageOfIncidentRays'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetSolverAllowStorageOfInitialHits'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetSolverAllowStorageOfObservedRays'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetSolverMaximumNumberOfIncidentRaysOutput'
+args = [{ name = 'number', type = 'int' }]
+
+[[methods]]
+name = 'SetSolverMaximumNumberOfInitialHitsOutput'
+args = [{ name = 'number', type = 'int' }]
+
+[[methods]]
+name = 'SetSolverMaximumNumberOfObservedRaysOutput'
+args = [{ name = 'number', type = 'int' }]
+
+[[methods]]
+name = 'SetSolverObservedRaysAngleTolerance'
+py_name = 'set_solver_observed_rays_angle_tolerance_deg'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'Set'
+py_name = 'set_solver_ray_output_amplitude'
+args = [{ name = 'flag', type = 'bool', default = true }]
+vba_call_args = ["'SolverRayOutputAmplitude'", 'flag']
+
+[[methods]]
+name = 'Set'
+py_name = 'set_solver_show_entire_ray_path'
+args = [{ name = 'flag', type = 'bool', default = true }]
+vba_call_args = ["'SolverShowEntireRayPath'", 'flag']
+
+[[methods]]
+name = 'SetSolverAllowHotspots'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetSolverAllowHOHotspots'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetSolverHotspotNumberOfPixels'
+args = [{ name = 'number', type = 'int' }]
+
+[[methods]]
+name = 'SetSolverHotspotAngularRange'
+py_name = 'set_solver_hotspot_angular_range_deg'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverHotspotWeightingExponent'
+args = [{ name = 'number', type = 'int' }]
+
+[[methods]]
+name = 'SetSolverHotspotHOAngularRange'
+py_name = 'set_solver_hotspot_ho_angular_range_deg'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverHotspotHOWeightingExponent'
+args = [{ name = 'number', type = 'int' }]
+
+[[methods]]
+name = 'Set'
+py_name = 'set_nearfield_partitioning_accuracy'
+args = [{ name = 'value', type = 'float' }]
+vba_call_args = ["'NearfieldPartitioningAccuracy'", 'value']
+
+[[methods]]
+name = 'Set'
+py_name = 'set_nearfield_radiated_power_inaccuracy'
+args = [{ name = 'value', type = 'float' }]
+vba_call_args = ["'NearfieldRadiatedPowerInaccuracy'", 'value']
+
+[[methods]]
+name = 'Set'
+py_name = 'set_nearfield_partition_size'
+args = [{ name = 'value', type = 'float' }]
+vba_call_args = ["'NearfieldPartitionSize'", 'value']
+
+[[methods]]
+name = 'Set'
+py_name = 'set_nearfield_do_nearfield_evaluations'
+args = [{ name = 'flag', type = 'bool', default = true }]
+vba_call_args = ["'NearfieldDoNearfieldEvaluations'", 'flag']
+
+[[methods]]
+name = 'Set'
+py_name = 'set_nearfield_exclusion_boundaries'
+args = [{ name = 'flag', type = 'bool', default = true }]
+vba_call_args = ["'NearfieldExclusionBoundaries'", 'flag']
+
+# Detailed solver control options of the SBR_RAYTUBES solver, only used if the accuracy level is CUSTOM
+
+[[methods]]
+name = 'SetSolverRaySpacingRT'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverAdaptiveRaySubdivisionRT'
+args = [{ name = 'flag', type = 'bool', default = true }]
+
+[[methods]]
+name = 'SetSolverMaximumRayDistanceRT'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverMinimumRayDistanceRT'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverMinimumNumberOfRaysRT'
+args = [{ name = 'number', type = 'int' }]
+
+# Detailed solver control options of the SBR solver, only used if the accuracy level is CUSTOM
+
+[[methods]]
+name = 'SetSolverRayDensityPerLambda'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverMaxAreaOfRayTube'
+args = [{ name = 'value', type = 'float' }]
+
+[[methods]]
+name = 'SetSolverMinimumNumberOfRays'
+args = [{ name = 'number', type = 'int' }]

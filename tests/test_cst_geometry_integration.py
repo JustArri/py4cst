@@ -644,7 +644,8 @@ class CSTGeometryTests(unittest.TestCase):
 
     def test_settings_cst_used_to_reject(self):
         from py4cst.cst.wrappers import (
-            Boundary, IESolver, Material, Mesh, Monitor, Optimizer, ParameterSweep, Solver)
+            AsymptoticSolver, Boundary, IESolver, Material, Mesh, Monitor, Optimizer, ParameterSweep,
+            Solver)
         project = self.project
         mesh, solver, optimizer = Mesh(project), Solver(project), Optimizer(project)
         mesh.enable_automesh_refine_at_pec_lines(2)
@@ -673,6 +674,16 @@ class CSTGeometryTests(unittest.TestCase):
         monitor.reset()
         monitor.set_domain(Monitor.Domain.WAVELENGTH)
         monitor.flush_cache("Monitor domain")
+
+        asymptotic = AsymptoticSolver(project)
+        asymptotic.set_accuracy_level(AsymptoticSolver.AccuracyLevel.CUSTOM)
+        asymptotic.set_solver_ray_density_per_lambda(12)
+        asymptotic.set_solver_hotspot_angular_range_deg(30)
+        asymptotic.set_mesh_curved(False)
+        asymptotic.set_nearfield_partition_size(0.7)
+        asymptotic.set_nearfield_exclusion_boundaries()
+        self.assertEqual(
+            project.query_vba('AsymptoticSolver.Get("NearfieldPartitionSize")'), "0.7")
         project.get_modeler().full_history_rebuild()
 
     def test_texts_keep_all_characters(self):
