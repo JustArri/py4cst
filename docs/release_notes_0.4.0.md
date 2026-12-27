@@ -1,4 +1,4 @@
-# py4cst 0.4.0 (draft)
+# py4cst 0.4.0
 
 This version supports CST Studio Suite 2027 next to 2024, fixes many commands that CST rejected or
 lost without an error, and adds curves, solid queries, picks and solver settings.

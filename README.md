@@ -16,6 +16,15 @@ To run the library directly from a clone of the repository without installing it
 python tools/generate_vba_wrappers.py vba_mappings src/py4cst/cst/wrappers
 ```
 
+## Update 0.4.0
+
+Support for CST Studio Suite 2027 next to 2024, many fixes, and new curves, solid queries, picks and solver settings. Some existing scripts need changes, and some results can change because CST now gets settings that were lost before. Read the [release notes](https://github.com/JustArri/py4cst/blob/v0.4.0/docs/release_notes_0.4.0.md) before you update. The main changes for existing scripts:
+
+- `Modeler.report_vba` and the other `Modeler.report_*` methods are gone. Use `Project.query_vba`, `query_function` or `query_method`.
+- `set_pick_as_point1` and `set_pick_as_point2` of ports and lumped elements take the coordinates of the pick. Without them, CST may fail to open the saved project.
+- `ResultModule.ItemFilter.ZERO_D_ONE_D` replaces `ZERO_D` and `ONE_D`.
+- Several methods take other arguments, for example `Mesh.set_surface_smoothing` and the mesh settings of `Wire`.
+
 ## Update 0.3.3
 
 - Installing from GitHub or from a clone of the repository now includes the VBA wrappers (`py4cst.cst.wrappers`), which were missing before.
