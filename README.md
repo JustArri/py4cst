@@ -16,6 +16,13 @@ To run the library directly from a clone of the repository without installing it
 python tools/generate_vba_wrappers.py vba_mappings src/py4cst/cst/wrappers
 ```
 
+## Update 0.5.1
+
+- `Monitor.set_subvolume` now sends its corners in the order CST expects. Before, the monitor recorded a wrong box or no result. If your script swaps the numbers to get around this, pass the lowest and the highest corner instead.
+- The descriptions of `Monitor` and `FarfieldPlot` now explain two pitfalls of CST:
+  - On fine meshes, the time domain solver can give far too low efficiencies and too high directivities, because it measures the radiated power too close to the model. Give the farfield monitor a larger box with `set_use_subvolume(True)` and `set_subvolume()`.
+  - `FarfieldPlot.get_max_value`, `get_min_value` and `get_mean_value` use only the current plot, which is one polar cut after `reset()`. Choose the 3D plot for the whole pattern.
+
 ## Update 0.5.0
 
 Scripts written for 0.4.0 work without changes. The [release notes](https://github.com/JustArri/py4cst/blob/v0.5.0/docs/release_notes_0.5.0.md) have examples and known limits.
