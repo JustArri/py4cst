@@ -28,7 +28,7 @@ values = ['isothermal', 'adiabatic', 'open', 'expanded open']
 
 [[enums]]
 name = 'ThermalSymmetryType'
-values = ['isothermal', 'adiabatic', 'none', 'expanded open']
+values = ['isothermal', 'adiabatic', 'none']
 
 [[enums]]
 name = 'TemperatureType'

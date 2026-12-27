@@ -27,9 +27,9 @@ class NativeModeler:
     def _execute_vba_code(self, code):
         self.vba.append(code)
         # Answer like CST does: write the text into the file the code opens
-        path = re.search(r'Open "(.*?)" For Output', code)
+        path = re.search(r'Open "(.*?)" For Binary', code)
         if path is not None:
-            Path(path.group(1)).write_bytes(self.answer.encode("mbcs" if os.name == "nt" else "utf-8"))
+            Path(path.group(1)).write_bytes(self.answer.encode("utf-16-le"))
         return True
 
 
@@ -235,6 +235,24 @@ class ProjectTests(unittest.TestCase):
             project.query_method("Solid", "Start")
         native.Solid.Start.assert_called_once_with()
         self.assertEqual(native.vba, [])
+
+    def test_read_values_keep_all_characters(self):
+        project, native = self.make("\u03a9 \u0159 \u4e2d"), self.native.model3d
+        self.assertEqual(project.query_vba("x"), "\u03a9 \u0159 \u4e2d")
+
+    @unittest.skipUnless(os.name == "nt", "Windows code page")
+    def test_characters_unknown_to_cst_are_reported(self):
+        project, native = self.make(), self.native.model3d
+        modeler, text = project.get_modeler(), "Component.New \"\u4e2d\uac00\""
+        for send in (lambda: modeler.run_vba(text), lambda: modeler.add_to_history("a", text),
+                     lambda: modeler.add_to_history("\u4e2d\uac00", "x")):
+            with self.assertRaisesRegex(ValueError, "code page"):
+                send()
+        native.F = mock.Mock()
+        with self.assertRaisesRegex(ValueError, "code page"):
+            project.query_function("F", "\u4e2d\uac00")
+        native.F.assert_not_called()
+        self.assertEqual((native.vba, native.history), ([], []))
 
     def test_objects_with_own_state_are_only_used_in_vba(self):
         project, native = self.make("7"), self.native.model3d

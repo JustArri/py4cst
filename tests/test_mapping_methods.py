@@ -97,7 +97,7 @@ class MappingMethodTests(unittest.TestCase):
                 ("set_max_number_of_iterations", "SetMaxIt", 20),
                 ("set_initial_distribution", "SetInitialDistribution", "Latin_Hyper_Cube"),
                 ("set_goal_function_level", "SetGoalFunctionLevel", 0.1),
-                ("set_mutation_rate", "SetMutationRate", 50),
+                ("set_mutation_rate", "SetMutaionRate", 50),
                 ("set_use_max_number_of_evaluations", "SetUseMaxEval", True),
                 ("set_max_number_of_evaluations", "SetMaxEval", 30),
                 ("set_use_pre_def_point_in_init_distribution",

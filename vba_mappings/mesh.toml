@@ -310,7 +310,7 @@ vba_call_args = [ true, 'factor' ]
 [[methods]]
 name = 'AutomeshRefineAtPecLines'
 py_name = 'disable_automesh_refine_at_pec_lines'
-vba_call_args = [ false, 0 ]
+vba_call_args = [ false, 1 ]
 
 [[methods]]
 name = 'AutomeshRefinePecAlongAxesOnly'
@@ -364,7 +364,7 @@ args = [{ name = 'flag', type = 'bool', default = true }]
 [[methods]]
 name = 'SurfaceSmoothing'
 py_name = 'set_surface_smoothing'
-args = [{ name = 'flag', type = 'bool', default = true }]
+args = [{ name = 'level', type = 'int' }]
 
 [[methods]]
 name = 'CurvatureRefinementFactor'

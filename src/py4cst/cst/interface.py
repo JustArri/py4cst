@@ -3,6 +3,13 @@ from . import Project, IQuietModeController
 from typing import Optional, Union
 from enum import Enum
 import os.path
+import weakref
+
+def _try_set_quiet_mode(design_env, enabled: bool) -> None:
+    try:
+        design_env.set_quiet_mode(enabled)
+    except Exception:
+        pass  # CST was closed in the meantime
 
 class Interface(IQuietModeController):
     class StartMode(Enum):
@@ -23,14 +30,16 @@ class Interface(IQuietModeController):
             self, version_or_install_dir: Optional[Union[int,str]] = None,
             start_mode: StartMode = StartMode.ExistingOrNew) -> None:
         installation_util.load_win_cst_python_lib(version_or_install_dir)
+        from cst.interface import running_design_environments # type: ignore
         self.stored_quiet_mode = False
+        running = running_design_environments()
         self.__init_cst_interface(start_mode)
+        # A CST started here is quiet, but the user may continue in its window after the script
+        quiet_at_exit = self.design_env.pid() in running and self.is_in_quiet_mode()
+        # Runs before Python drops the connection, which is too late for __del__
+        self._quiet_mode_restorer = weakref.finalize(
+            self, _try_set_quiet_mode, self.design_env, quiet_at_exit)
         self.set_quiet_mode(True)
-
-    def __del__(self) -> None:
-        # FIXME: here should be set_quiet_mode(False) but it doesn't work here (for an unknown
-        # reason the connection to the Design Environment is lost)
-        pass
 
     def __init_cst_interface(self, start_mode: StartMode) -> None:
         from cst.interface import DesignEnvironment # type: ignore
@@ -93,6 +102,7 @@ class Interface(IQuietModeController):
         return Project(self.design_env.new_ps(), self)
 
     def close(self) -> None:
+        self._quiet_mode_restorer.detach()
         self.design_env.close()
 
     @staticmethod

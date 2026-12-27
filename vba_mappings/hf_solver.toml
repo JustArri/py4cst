@@ -591,6 +591,7 @@ py_name = 'define_new_s_param_symmetries'
 
 [[methods]]
 name = 'SPara'
+vba_call_args = ["f'{port_num1}, {port_num2}'"]
 py_name = 'add_s_param'
 args = [
     { name = 'port_num1', type = 'int' },

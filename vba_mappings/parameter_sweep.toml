@@ -8,7 +8,7 @@ values = [
     'Eigenmode',
     'Frequency',
     'TLM',
-    'Asymtotic',
+    'Asymptotic',
     'E-Static',
     'Electroquasistatic',
     'Transient Electroquasistatic',

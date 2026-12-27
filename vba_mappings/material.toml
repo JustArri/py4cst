@@ -221,11 +221,18 @@ values = ['epsilon_r', 'mu_r']
 
 [[enums]]
 name = 'Species'
-values = ['electron', 'hole']
+values = ['Electron', 'Hole']
 
 [[methods]]
 name = 'Reset'
 cache = true
+
+[[methods]]
+name = 'FrqType'
+py_name = 'set_freq_type'
+cache = true
+description = "Frequency range the next properties belong to, for example 'all', 'hf' or 'static'."
+args = [{ name = 'freq_type', type = 'str' }]
 
 [[methods]]
 name = 'Create'
@@ -1959,6 +1966,7 @@ args = [
 name = 'ParticleProperty'
 py_name = 'set_particle_property'
 cache = true
+description = "CST 2024 and 2027 can crash if set_freq_type() was not called after reset()."
 args = [
     { name = 'prop', type = 'ParticleProp' },
 ]
@@ -2176,6 +2184,7 @@ args = [
 [[methods]]
 name = 'SePlot1D'
 py_name = 'enable_se_plot_1d_deg'
+description = "CST 2024 and 2027 can crash if set_freq_type() was not called after reset()."
 cache = true
 args = [
     { name = 'angle', type = 'float' },
@@ -2186,8 +2195,9 @@ vba_call_args = ['True', 'angle', 'energy']
 [[methods]]
 name = 'SePlot1D'
 py_name = 'disable_se_plot_1d_deg'
+description = "CST 2024 and 2027 can crash if set_freq_type() was not called after reset()."
 cache = true
-vba_call_args = ['False', '0', '0']
+vba_call_args = ['False', '0', '100']
 
 [[methods]]
 name = 'SeVaughan'

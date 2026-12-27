@@ -14,6 +14,17 @@ DIRECT_OBJECTS = frozenset((
 VBA_FUNCTIONS = frozenset((
     'GetSelectedTreeItem', 'GetNextSelectedTreeItem', 'GetFirstTableResult', 'GetNextTableResult'))
 
+def check_code_page(text: str) -> None:
+    """CST keeps texts in the Windows code page. CST 2024 replaces other characters silently."""
+    if os.name != 'nt':
+        return
+    try:
+        text.encode('mbcs')
+    except UnicodeEncodeError as error:
+        raise ValueError(
+            f'CST can\'t use {text[error.start:error.end]!r}, because the Windows code page '
+            f'doesn\'t contain it: {text[max(0, error.start - 30):error.end + 30]!r}') from error
+
 class Modeler(IHistoryListProvider, IVBARuntime):
     def __init__(self, native_obj) -> None:
         self.native_obj = native_obj
@@ -22,6 +33,7 @@ class Modeler(IHistoryListProvider, IVBARuntime):
         self.native_obj.abort_solver()
 
     def run_vba(self, vba_code: str) -> bool:
+        check_code_page(vba_code)
         return self.native_obj._execute_vba_code(f'sub main\n{vba_code}\nend sub')
 
     def read_vba(self, expression: str, statements: str = '') -> str:
@@ -34,11 +46,13 @@ class Modeler(IHistoryListProvider, IVBARuntime):
                 'Dim py4cst_text As String\nDim py4cst_file As Integer\n'
                 f'py4cst_text = {expression} & ""\n'
                 'py4cst_file = FreeFile\n'
-                f'Open {to_vba_literal(path)} For Output As #py4cst_file\n'
-                'Print #py4cst_file, py4cst_text;\n'
+                f'Open {to_vba_literal(path)} For Binary As #py4cst_file\n'
+                # As bytes, because VBA would convert a text to the Windows code page
+                'Dim py4cst_bytes() As Byte\npy4cst_bytes = py4cst_text\n'
+                'Put #py4cst_file, , py4cst_bytes\n'
                 'Close #py4cst_file')
             with open(path, 'rb') as result:
-                return result.read().decode('mbcs' if os.name == 'nt' else 'utf-8', 'replace')
+                return result.read().decode('utf-16-le', 'replace')
         finally:
             os.remove(path)
 
@@ -51,6 +65,9 @@ class Modeler(IHistoryListProvider, IVBARuntime):
             command = getattr(owner, function_name)
         except AttributeError as error:
             raise DirectCallNotSupported(function_name) from error
+        for arg in args:
+            if isinstance(arg, str):
+                check_code_page(arg)
         try:
             return command(*args)
         except RuntimeError as error:
@@ -60,6 +77,7 @@ class Modeler(IHistoryListProvider, IVBARuntime):
             raise
 
     def add_to_history(self, header: str, vba_code: str) -> None:
+        check_code_page(header + vba_code)
         self.native_obj.add_to_history(header, vba_code)
 
     def full_history_rebuild(self) -> None:

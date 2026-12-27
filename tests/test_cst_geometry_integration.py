@@ -561,6 +561,157 @@ class CSTGeometryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             project.query_method("Material", "GetTypeOfMaterial", "missing")
 
+    def test_all_shapes_have_the_right_size(self):
+        from math import pi
+        from py4cst.cst.wrappers import (
+            AnalyticalCurve, AnalyticalFace, Arc, Cone, Curve, ECylinder, Extrude, Rotate,
+            Sphere, Torus, TraceFromCurve, Units, Wire)
+        Units(self.project).set_geometry_unit("mm")
+
+        def shape(cls, *settings, volume=None):
+            obj = cls(self.project)
+            obj.reset()
+            obj.set_name(cls.__name__)
+            obj.set_component("shapes")
+            obj.set_material("PEC")
+            for name, *args in settings:
+                getattr(obj, name)(*args)
+            obj.create()
+            if volume is not None:
+                self.assertAlmostEqual(
+                    self.solid.query_method_float("GetVolume", f"shapes:{cls.__name__}") / volume,
+                    1, 3, cls.__name__)
+
+        center = (("set_x_center", 0), ("set_y_center", 0), ("set_z_center", 0))
+        shape(Cone, ("set_axis", Cone.Axis.Z), ("set_bottom_radius", 2), ("set_top_radius", 1),
+              *center[:2], ("set_z_range", 0, 3), volume=7 * pi)
+        shape(Sphere, ("set_axis", Sphere.Axis.Z), ("set_center_radius", 2), ("set_top_radius", 0),
+              ("set_bottom_radius", 0), ("set_center", (0, 0, 0)), volume=32 / 3 * pi)
+        shape(Torus, ("set_axis", Torus.Axis.Z), ("set_outer_radius", 3), ("set_inner_radius", 1),
+              *center, volume=4 * pi ** 2)
+        shape(ECylinder, ("set_axis", ECylinder.Axis.Z), ("set_x_radius", 1),
+              ("set_y_radius", 2), *center[:2], ("set_z_range", 0, 3), volume=6 * pi)
+        shape(Extrude, ("set_mode", Extrude.Mode.POINT_LIST), ("set_height", 4),
+              ("set_origin", (0, 0, 0)), ("set_u_vector", (1, 0, 0)), ("set_v_vector", (0, 1, 0)),
+              ("set_first_point", (0, 0)), ("add_line_to", (2, 0)), ("add_line_relative", (0, 3)),
+              ("add_line_to", (0, 3)), ("add_line_to", (0, 0)), volume=24)
+        shape(Rotate, ("set_mode", Rotate.Mode.POINTLIST), ("set_start_angle_deg", 0),
+              ("set_angle_deg", 180), ("set_height", 0), ("set_radius_ratio", 1),
+              ("set_origin", (0, 0, 0)), ("set_r_vector", (1, 0, 0)), ("set_z_vector", (0, 0, 1)),
+              ("set_first_point", (1, 0)), ("add_line_to", (2, 0)), ("add_line_to", (2, 1)),
+              ("add_line_to", (1, 1)), ("add_line_to", (1, 0)), volume=1.5 * pi)
+        shape(AnalyticalFace, ("set_law_x", "u"), ("set_law_y", "v"), ("set_law_z", "u*v"),
+              ("set_param_range_u", 0, 1), ("set_param_range_v", 0, 1))
+        self.assertTrue(self.solid.query_method_bool("DoesExist", "shapes:AnalyticalFace"))
+
+        Curve(self.project).new_curve("arcs")
+        arc = Arc(self.project)
+        arc.reset()
+        arc.set_name("arc")
+        arc.set_curve("arcs")
+        arc.set_orientation(Arc.Orientation.COUNTER_CLOCKWISE)
+        for name, value in (("center_x", 0), ("center_y", 0), ("start_point_x", 5),
+                            ("start_point_y", 0), ("end_point_x", 0), ("end_point_y", 5)):
+            getattr(arc, f"set_{name}")(value)
+        arc.set_angle_deg(90)
+        arc.set_use_angle(True)
+        arc.set_infinite_number_of_segments()
+        arc.create()
+        shape(TraceFromCurve, ("set_curve", "arcs:arc"), ("set_thickness", 0.1), ("set_width", 0.5),
+              ("set_start_round", False), ("set_end_round", False), volume=2.5 * pi * 0.05)
+
+        curve = AnalyticalCurve(self.project)
+        curve.reset()
+        curve.set_name("line")
+        curve.set_curve("lines")
+        curve.set_law_x("t")
+        curve.set_law_y("0")
+        curve.set_law_z("0")
+        curve.set_parameter_range(0, 10)
+        curve.create()
+        wire = Wire(self.project)
+        wire.reset()
+        wire.set_name("wire")
+        wire.set_folder_name("")
+        wire.set_type(Wire.Type.CURVE_WIRE)
+        wire.set_curve_name("lines:line")
+        wire.set_radius(0.5)
+        wire.set_material("PEC")
+        wire.create()
+        self.assertAlmostEqual(wire.get_length("wire"), 10, 3)
+        self.project.get_modeler().full_history_rebuild()
+        self.assertTrue(self.solid.query_method_bool("DoesExist", "shapes:TraceFromCurve"))
+
+    def test_settings_cst_used_to_reject(self):
+        from py4cst.cst.wrappers import (
+            Boundary, IESolver, Material, Mesh, Monitor, Optimizer, ParameterSweep, Solver)
+        project = self.project
+        mesh, solver, optimizer = Mesh(project), Solver(project), Optimizer(project)
+        mesh.enable_automesh_refine_at_pec_lines(2)
+        mesh.disable_automesh_refine_at_pec_lines()
+        mesh.set_surface_smoothing(3)
+        solver.define_new_s_param_symmetries()
+        solver.add_s_param(1, 2)
+        IESolver(project).set_cma_mem_setting(IESolver.CmaMem.AUTO)
+        optimizer.set_optimizer_type(Optimizer.OptimizerType.CLASSIC_POWELL)
+        optimizer.set_mutation_rate(Optimizer.OptimizerType.GENETIC_ALGORITHM, 50)
+        ParameterSweep(project).set_simulation_type(ParameterSweep.SimulationType.ASYMPTOTIC)
+        for symmetry in Boundary.ThermalSymmetryType:
+            Boundary(project).set_thermal_symmetry_x(symmetry)
+        material = Material(project)
+        material.reset()
+        material.set_name("carriers")
+        material.set_freq_type("all")  # CST crashes without it
+        for prop in Material.ParticleProp:
+            material.set_particle_property(prop)
+        for species in Material.Species:
+            material.set_lattice_scattering(species, 1000, 2)
+            material.set_effective_mass_for_conductivity(species, 0.3)
+        material.disable_se_plot_1d_deg()
+        material.create()
+        monitor = Monitor(project)
+        monitor.reset()
+        monitor.set_domain(Monitor.Domain.WAVELENGTH)
+        monitor.flush_cache("Monitor domain")
+        project.get_modeler().full_history_rebuild()
+
+    def test_texts_keep_all_characters(self):
+        self.assertEqual(
+            self.project.query_vba("ChrW(937) & ChrW(345) & ChrW(8594) & ChrW(20013)"),
+            "\u03a9\u0159\u2192\u4e2d")
+        self.assertEqual(self.project.query_vba('""'), "")
+
+    def test_quiet_mode_is_restored_when_a_script_ends(self):
+        import subprocess
+        env = self.interface.design_env
+        # Connects to the CST of this test, never to another one that is open
+        code = """import sys; sys.path.insert(0, sys.argv[1])
+from py4cst.cst import Interface
+from py4cst import installation_util
+installation_util.load_win_cst_python_lib()
+import cst.interface
+original = cst.interface.DesignEnvironment
+cst.interface.DesignEnvironment = type("Connect", (), {
+    "__new__": lambda cls, mode: original.connect(int(sys.argv[2])),
+    "StartMode": original.StartMode})
+interface = Interface(start_mode=Interface.StartMode.Existing)
+print("quiet", interface.is_in_quiet_mode())
+if sys.argv[3] == "fail":
+    raise SystemExit("failed")
+"""
+        source = str(Path(__file__).resolve().parents[1] / "src")
+        try:
+            for quiet in (False, True):
+                for end in ("normal", "fail"):
+                    env.set_quiet_mode(quiet)
+                    result = subprocess.run(
+                        [sys.executable, "-c", code, source, str(env.pid()), end],
+                        timeout=60, capture_output=True, text=True)
+                    self.assertIn("quiet True", result.stdout, result.stderr)
+                    self.assertEqual(env.in_quiet_mode(), quiet, (end, result.stderr))
+        finally:
+            env.set_quiet_mode(True)
+
     def test_queries_see_what_vba_code_selected(self):
         from py4cst.cst.wrappers import Boundary, Curve, FarfieldPlot, Mesh, Pick, Solver, Units, WCS
         project = self.project
@@ -682,8 +833,7 @@ class CSTGeometryTests(unittest.TestCase):
         optimizer.set_max_number_of_iterations(genetic, 20)
         optimizer.set_initial_distribution(genetic, Optimizer.DistributionType.LATIN_HYPER_CUBE)
         optimizer.set_goal_function_level(genetic, 0.1)
-        if "2024" not in self.interface.get_version():  # CST 2024 has no SetMutationRate
-            optimizer.set_mutation_rate(genetic, 50)
+        optimizer.set_mutation_rate(genetic, 50)
         optimizer.set_use_max_number_of_evaluations(simplex)
         optimizer.set_max_number_of_evaluations(simplex, 30)
         optimizer.set_use_pre_def_point_in_init_distribution(simplex)

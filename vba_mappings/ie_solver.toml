@@ -18,7 +18,7 @@ values = ['Default', 'Custom']
 
 [[enums]]
 name = 'CmaMem'
-values = ['Custom', 'Low', 'Medium', 'High']
+values = ['Auto', 'Low', 'Medium', 'High']
 
 [[methods]]
 name = 'Reset'

@@ -26,7 +26,7 @@ values = ['x', 'y', 'z']
 
 [[enums]]
 name = 'Domain'
-values = ['frequency', 'time', 'static']
+values = ['frequency', 'time', 'wavelength', 'static']
 
 [[enums]]
 name = 'Accuracy'

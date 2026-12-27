@@ -54,7 +54,7 @@ values = [
     'Genetic_Algorithm',
     'Particle_Swarm',
     'Interpolated_NR_VariableMetric',
-    'Classic Powell',
+    'Classic_Powell',
 ]
 
 [[enums]]
@@ -299,7 +299,9 @@ args = [
 vba_call_args = ["level", "str(getattr(optimizer_type, 'value', optimizer_type))"]
 
 [[methods]]
-name = 'SetMutationRate'
+# CST 2024 knows only this misspelled name, CST 2027 accepts both
+name = 'SetMutaionRate'
+py_name = 'set_mutation_rate'
 args = [
     { name = 'optimizer_type', type = 'OptimizerType' },
     { name = 'rate', type = 'float' },
