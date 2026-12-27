@@ -36,7 +36,10 @@ class WrapperHistoryDefaultsTests(unittest.TestCase):
                     py = method.get("py_name", vba_name_to_python(method["name"]))
                     calls = [n.func.attr for n in ast.walk(generated_methods[py])
                              if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)]
-                    if method.get("return_type") is not None:
+                    if method.get("record_result"):
+                        self.assertIn("record_method_int", calls)
+                        self.assertIn("cache_method", calls)
+                    elif method.get("return_type") is not None:
                         self.assertTrue(any(c.startswith("query_method_") for c in calls))
                         self.assertNotIn("record_method", calls)
                         self.assertNotIn("cache_method", calls)
@@ -117,10 +120,9 @@ class WrapperHistoryDefaultsTests(unittest.TestCase):
         self.assertTrue(p.events[0][2].startswith("Monitor.Reset()" + os.linesep))
 
     def test_runtime_calls_and_explicit_wrapper_opt_outs_stay_direct(self):
-        for name, method, args in [("hf_solver", "start", ()), ("fd_solver", "start", ()),
+        for name, method, args in [("hf_solver", "start_ar_filter", ()), ("mesh", "update", ()),
                 ("optimizer", "start", ()), ("parameter_sweep", "start", ()),
-                ("component", "hide_all", ()), ("stl", "write", ()),
-                ("curve", "start_curve_name_iteration", ("all",))]:
+                ("component", "hide_all", ()), ("stl", "write", ())]:
             with self.subTest(wrapper=name):
                 p = Provider()
                 wrapper = generated_class(name)(p)

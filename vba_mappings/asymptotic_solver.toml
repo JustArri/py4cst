@@ -1,5 +1,11 @@
 object = 'AsymptoticSolver'
 
+[[imports]]
+module = 'cmath'
+
+[[imports]]
+module = 'math'
+
 [[enums]]
 name = 'SolverType'
 values = ['SBR', 'SBR_RAYTUBES']
@@ -163,8 +169,10 @@ args = [
 name = 'SetFieldSourcePhasor'
 args = [
     { name = 'field_source_name', type = 'str' },
-    { name = 'phasor', type = 'complex', expansion_method = 'abs/phase' },
+    { name = 'phasor', type = 'complex' },
 ]
+# CST expects the phase in degrees
+vba_call_args = ['field_source_name', 'abs(phasor)', 'math.degrees(cmath.phase(phasor))']
 
 [[methods]]
 name = 'SetFieldSourceRays'

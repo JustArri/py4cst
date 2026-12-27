@@ -422,6 +422,225 @@ class CSTGeometryTests(unittest.TestCase):
         self.project.get_modeler().full_history_rebuild()
         self.assertEqual(self.port_count(), 1)
 
+    def test_fixpoint_ids_and_curve_count_are_returned(self):
+        from py4cst.cst.wrappers import Curve, Mesh
+        self.brick("a", 0, 1)
+        mesh = Mesh(self.project)
+
+        def add(corner):
+            return mesh.add_automesh_fixpoint_from_id(
+                (True, True, True), "Endpoint", "cell:a", corner, 0, 0)
+        self.assertEqual([add(1), add(2)], [1, 2])
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(add(3), 3)  # The first two are still there
+        curve = Curve(self.project)
+        curve.new_curve("one")
+        curve.new_curve("two")
+        self.assertEqual(curve.start_curve_name_iteration("all"), 2)
+
+    def test_material_values_are_returned(self):
+        from py4cst.cst.wrappers import Material
+        material = Material(self.project)
+        add = self.project.get_modeler().add_to_history
+        add("define m", 'With Material\n.Reset\n.Name "m"\n.FrqType "all"\n.Type "Normal"\n'
+            '.SetMaterialUnit "GHz", "mm"\n.Epsilon 2.5\n.Mu 3.5\n.Sigma 4\n.SigmaM 5\n.Rho 7\n'
+            '.ThermalConductivity 8\n.Colour 0.25, 0.5, 0.75\n.Create\nEnd With')
+        for name, value in (("epsilon", 2.5), ("mu", 3.5), ("el_sigma", 4), ("mag_sigma", 5),
+                            ("thermal_conductivity", 8)):
+            with self.subTest(name=name):
+                self.assertEqual(getattr(material, f"get_{name}")("m"), (value,) * 3)
+        self.assertEqual(material.get_color_rgb("m"), (0.25, 0.5, 0.75))
+        self.assertEqual(material.get_rho("m"), 7)
+        for name in ("dynamic_viscosity", "emissivity", "specific_heat", "heat_capacity",
+                     "blood_flow", "metabolic_rate", "voxel_convection"):
+            with self.subTest(name=name):
+                self.assertIsInstance(getattr(material, f"get_{name}")("m"), float)
+        with self.assertRaises(Exception):
+            material.get_epsilon("missing")
+        add("define metal", 'With Material\n.Reset\n.Name "metal"\n.Type "Lossy metal"\n'
+            '.Sigma 1e6\n.Create\nEnd With')
+        self.assertIs(material.get_type_of_material("metal"), Material.Type.LOSSY_METAL)
+        self.assertIs(material.get_type_of_material("m"), Material.Type.NORMAL)
+        add("background", 'Background.Type "Lossy metal"')
+        self.assertIs(material.get_type_of_background_material(), Material.Type.LOSSY_METAL)
+
+    def test_monitor_types_and_domains_are_returned(self):
+        from py4cst.cst.wrappers import Monitor, Solver
+        Solver(self.project).set_frequency_range(1, 10)
+        monitor, types = Monitor(self.project), Monitor.FieldType
+        expected = {}
+        for field_type in (types.E_FIELD, types.H_FIELD, types.POWER_FLOW, types.CURRENT,
+                           types.POWER_LOSS, types.E_ENERGY, types.H_ENERGY, types.FARFIELD):
+            for domain in ("Frequency", "Time"):
+                if field_type is types.FARFIELD and domain == "Time":
+                    continue
+                name = f"{field_type.name} {domain}"
+                self.project.get_modeler().add_to_history(
+                    f"define {name}", f'With Monitor\n.Reset\n.Name "{name}"\n'
+                    f'.Domain "{domain}"\n.FieldType "{field_type.value}"\n.Frequency 5\n'
+                    '.Tstart 0\n.Tstep 1\n.Tend 2\n.UseTend True\n.Create\nEnd With')
+                expected[name] = (field_type, Monitor.Domain(domain.lower()))
+        self.assertEqual({
+            monitor.get_monitor_name_from_index(k): (monitor.get_monitor_type_from_index(k),
+                                                     monitor.get_monitor_domain_from_index(k))
+            for k in range(monitor.get_number_of_monitors())}, expected)
+
+    def test_boundary_and_mesh_answers(self):
+        from py4cst.cst.wrappers import Boundary, FDSolver, FloquetPort, LumpedElement, Mesh
+        boundary, mesh = Boundary(self.project), Mesh(self.project)
+        for symmetry in (Boundary.ThermalSymmetryType.ISOTHERMAL,
+                         Boundary.ThermalSymmetryType.ADIABATIC, Boundary.ThermalSymmetryType.NONE):
+            for axis in "xyz":
+                with self.subTest(axis=axis, symmetry=symmetry):
+                    getattr(boundary, f"set_thermal_symmetry_{axis}")(symmetry)
+                    self.assertIs(getattr(boundary, f"get_thermal_symmetry_{axis}")(), symmetry)
+        add = self.project.get_modeler().add_to_history
+        for flag in (True, False):
+            add(f"gap detection {flag}", f"Mesh.FastPBAGapDetection {flag}")
+            self.assertIs(mesh.is_fpba_gap_detection_active(), flag)
+        self.assertIs(mesh.is_fpba_used(), True)
+        self.assertEqual(len(FDSolver(self.project).get_rcs_sweep_properties()), 9)
+
+        self.assertIsNone(boundary.get_unit_cell_scan_angle()[2])  # No unit cell yet
+        for side in ("x_min", "x_max", "y_min", "y_max"):
+            getattr(boundary, f"set_type_{side}")("unit cell")
+        for direction in Boundary.Direction:
+            add(f"scan {direction.value}", "Boundary.SetPeriodicBoundaryAnglesDirection "
+                f'"{direction.value}"\nBoundary.SetPeriodicBoundaryAngles 30, 40')
+            self.assertEqual(boundary.get_unit_cell_scan_angle(), (30, 40, direction))
+        for side in ("z_min", "z_max"):
+            getattr(boundary, f"set_type_{side}")("expanded open")
+        add("floquet", 'With FloquetPort\n.Reset\n.SetCustomizedListFlag True\n.Port "Zmax"\n'
+            '.SetNumberOfModesConsidered 2\n.AddMode "TE", 0, 0\n.AddMode "TM", 1, -1\nEnd With')
+        floquet, modes = FloquetPort(self.project), []
+        floquet.invoke_method("Port", "Zmax")
+        more = floquet.reset_mode_iterator()
+        while more:
+            modes.append(floquet.get_mode())
+            more = floquet.advance_mode_iterator()
+        self.assertEqual(modes, [("TE", 0, 0), ("TM", 1, -1)])
+
+        for k in (1, 2):
+            add(f"element {k}", f'With LumpedElement\n.Reset\n.SetName "e{k}"\n'
+                f'.SetType "RLCSerial"\n.SetR 50\n.SetP1 False, 0, 0, {k}\n'
+                f'.SetP2 False, 1, 0, {k}\n.Create\nEnd With')
+        self.assertEqual(LumpedElement(self.project).start_name_iteration(), 2)
+
+    def test_direct_calls_and_vba_give_the_same_values(self):
+        from unittest import mock
+        from py4cst.cst import Modeler, VBATypeName as V
+        from py4cst.cst.ivba_runtime import DirectCallNotSupported
+        from py4cst.cst.wrappers import Solver
+        self.brick("a", 0, 2)
+        project = self.project
+        queries = (
+            lambda: project.query_function("GetSolverType"),
+            lambda: project.query_method("Solid", "GetNameOfShapeFromIndex", 0),
+            lambda: project.query_method("Solid", "GetNumberOfShapes"),
+            lambda: float(project.query_method("Solid", "GetVolume", "cell:a")),
+            lambda: project.query_method("Solid", "DoesExist", "cell:missing"),
+            lambda: project.query_method_t(
+                "Material", "GetEpsilon", None, "Vacuum", V.Double, V.Double, V.Double),
+            lambda: project.query_method_t(
+                "WCS", "GetOrigin", V.Boolean, "missing", V.Double, V.Double, V.Double),
+            lambda: project.query_method_t(
+                "DiscretePort", "GetProperties", V.Boolean, 1, V.String, V.Double, V.Double,
+                V.Double, V.Double, V.Double, V.Boolean))
+        messages = len(project.get_messages())
+        results = [query() for query in queries]
+        # CST 2027 refuses this one as a direct call
+        self.assertIs(Solver(project).are_ports_subsequently_named(), True)
+        with mock.patch.object(Modeler, "call_directly", side_effect=DirectCallNotSupported):
+            self.assertEqual([query() for query in queries], results)
+            text = " a \r\n; b " + "x" * 50000
+            self.assertEqual(project.query_vba('" a " & vbCrLf & "; b " & String(50000, "x")'), text)
+            self.assertEqual(len(project.get_messages()), messages)  # The log stays clean
+            with self.assertRaises(RuntimeError):
+                project.query_method("Material", "GetTypeOfMaterial", "missing")
+        self.assertEqual(results[1:5], ["cell:a", "1", results[3], "False"])
+        with self.assertRaises(RuntimeError):
+            project.query_method("Material", "GetTypeOfMaterial", "missing")
+
+    def test_queries_see_what_vba_code_selected(self):
+        from py4cst.cst.wrappers import Boundary, Curve, FarfieldPlot, Mesh, Pick, Solver, Units, WCS
+        project = self.project
+        add = project.get_modeler().add_to_history
+        for name in ("one", "two"):
+            add(f"curve {name}", f'Curve.NewCurve "{name}"')
+        project.run_vba('n = Curve.StartCurveNameIteration("all")')
+        curve = Curve(project)
+        self.assertEqual({curve.get_next_curve_name(), curve.get_next_curve_name()}, {"one", "two"})
+        for mode in ("gain", "directivity"):
+            project.run_vba(f'FarfieldPlot.SetPlotMode "{mode}"')
+            self.assertEqual(FarfieldPlot(project).query_method_str("GetPlotMode"), mode)
+        for count in (1, 2):
+            project.run_vba(f"Pick.PickPointFromCoordinates {count}, 0, 0")
+            self.assertEqual(Pick(project).query_method_int("GetNumberOfPickedPoints"), count)
+        for system in ("local", "global"):
+            project.run_vba(f'WCS.ActivateWCS "{system}"')
+            self.assertEqual(WCS(project).query_method_str("IsWCSActive"), system)
+        for unit, factor in (("cm", 0.01), ("mm", 0.001)):
+            project.run_vba(f'Units.Geometry "{unit}"')
+            self.assertAlmostEqual(Units(project).query_method_float("GetGeometryUnitToSI"), factor)
+        for kind in ("electric", "magnetic"):
+            project.run_vba(f'Boundary.Xmin "{kind}"')
+            self.assertEqual(Boundary(project).get_type_x_min().value, kind)
+        for tolerance in (0.25, 0.5):
+            project.run_vba(f"Mesh.FPBAGapTolerance {tolerance}")
+            self.assertEqual(Mesh(project).query_method_float("GetFPBAGapTolerance"), tolerance)
+        project.run_vba("Solver.FrequencyRange 2, 3")
+        self.assertEqual(Solver(project).query_method_float("GetFmax"), 3)
+
+    def test_signal_and_material_conversion_reach_cst(self):
+        import itertools
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from py4cst.cst.wrappers import Material, TimeSignal
+        folder = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        self.project.save(str(folder / "p.cst"))
+        points = folder / "map.txt"
+        points.write_text("# Background: 1.0\nx [mm] y [mm] z [mm] Eps\n" + "-" * 40 + "\n" + "".join(
+            f"{x} {y} {z} {1 + x}\n" for z, y, x in itertools.product((0, 1), repeat=3)))
+        Material(self.project).convert_material_field(str(points), "converted")
+        self.assertTrue(list(folder.rglob("converted.m3d")))
+        signal = TimeSignal(self.project)
+        signal.resample_excitation_signal("default", 0, 2, 0.01, "High Frequency")
+        self.assertEqual(self.project.get_history_list_generator().history, [])
+        with self.assertRaises(Exception):  # CST has really read the command
+            signal.resample_excitation_signal("missing", 0, 2, 0.01, "High Frequency")
+
+    def test_solver_start_reports_success(self):
+        import shutil
+        import tempfile
+        from py4cst.cst.wrappers import DiscreteFacePort, FDSolver, Pick, Solver, Units
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        Units(self.project).set_frequency_unit("GHz")
+        self.project.set_solver_type("HF Time Domain")
+        solver, fd_solver = Solver(self.project), FDSolver(self.project)
+        solver.set_frequency_range(1, 10)
+        self.brick("a", 0, 1)
+        self.brick("b", 2, 3)
+        self.project.save(f"{folder}\\p.cst")
+        self.assertIs(solver.start(), False)  # No port yet
+        self.assertIs(fd_solver.start(), False)
+        pick, points = Pick(self.project), ((1, 0.5, 0), (2, 0.5, 0))
+        pick.pick_edge_from_point("cell:a", points[0])
+        pick.pick_edge_from_point("cell:b", points[1])
+        port = DiscreteFacePort(self.project)
+        port.reset()
+        port.set_number(1)
+        port.set_type("SParameter")
+        port.set_impedance(50)
+        port.set_pick_as_point1(points[0])
+        port.set_pick_as_point2(points[1])
+        port.create()
+        self.assertIs(solver.start(), True)
+        self.assertIs(fd_solver.start(), True)
+        self.assertIn("S1,1", fd_solver.update_interpolation_settings("1D Results/S-Parameters"))
+
     def test_queries_and_settings_with_required_arguments(self):
         from py4cst.cst.wrappers import FDSolver, Material, Mesh, Monitor, Optimizer
         material = Material(self.project)
@@ -514,6 +733,8 @@ class CSTGeometryTests(unittest.TestCase):
                 project = self.interface.new_microwave_studio_project()
                 try:
                     project.save(f"{folder}\\box.cst")
+                    project.set_solver_type("HF Eigenmode")
+                    self.assertIs(EigenmodeSolver(project).start(), False)  # Nothing to solve yet
                     units, boundary = Units(project), Boundary(project)
                     units.set_geometry_unit("mm")
                     units.set_frequency_unit("GHz")
@@ -537,7 +758,7 @@ class CSTGeometryTests(unittest.TestCase):
                     solver.set_method_type("Classical (Lossless)", "Tet")
                     solver.set_number_of_modes(2)
                     solver.set_frequency_target(target)
-                    project.get_modeler().run_solver()
+                    self.assertIs(solver.start(), True)
                     for index, expected in enumerate(modes, 1):
                         self.assertAlmostEqual(
                             solver.get_mode_frequency_in_hz(index) / 1e9, expected, delta=0.05)

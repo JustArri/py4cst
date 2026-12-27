@@ -9,7 +9,7 @@ from . import (
     VBATypeName,
     IQuietModeController,
 )
-from .ivba_runtime import VALUE_SEPARATOR, construct_function
+from .ivba_runtime import construct_function
 from enum import Enum
 from typing import Optional, Union, Tuple
 import os.path
@@ -22,7 +22,7 @@ def cast_vba_value(value: str, type_name: str):
     elif type_name in ['Single', 'Double']:
         return float(value)
     elif type_name == 'Boolean':
-        return value != 'False'
+        return value not in ('False', '0')
     else:
         raise RuntimeError('Unsupported VBA Type Name')
 
@@ -156,75 +156,47 @@ class Project(IProject, IVBAProvider):
 
     def query_vba(self, vba_code: str) -> Optional[str]:
         modeler = self.get_modeler()
-        if modeler is None:
-            return None
-        else:
-            modeler.report_vba(vba_code)
-            return self.get_last_message_text()
+        return None if modeler is None else modeler.read_vba(vba_code)
 
     def query_function(
             self, function_name: str, *args: Union[str, int, float, bool]) -> Optional[str]:
         modeler = self.get_modeler()
-        if modeler is None:
-            return None
-        else:
-            modeler.report_function(function_name, *args)
-            return self.get_last_message_text()
+        return None if modeler is None else modeler.read_value(None, function_name, *args)
 
     def query_method(
             self, object_name: str, function_name: str,
             *args: Union[str, int, float, bool]) -> Optional[str]:
         modeler = self.get_modeler()
-        if modeler is None:
-            return None
-        else:
-            modeler.report_method(object_name, function_name, *args)
-            return self.get_last_message_text()
+        return None if modeler is None else modeler.read_value(object_name, function_name, *args)
 
     def query_function_t(
             self, function_name: str, return_type: Optional[VBATypeName],
             *args: Union[str, int, float, bool, VBATypeName]) -> Optional[tuple]:
-        modeler = self.get_modeler()
-        if modeler is None:
-            return None
-        else:
-            modeler.report_function_t(function_name, return_type, *args)
-            type_names = get_types_vba_t(return_type, *args)
-            res_parts = self.get_last_message_text().split(VALUE_SEPARATOR)
-            if len(type_names) != len(res_parts):
-                raise RuntimeError('Invalid number of return values')
-            res = []
-            for i in range(len(type_names)):
-                res.append(cast_vba_value(res_parts[i], type_names[i]))
-            return tuple(res)
+        return self._query_t(None, function_name, return_type, *args)
 
     def query_method_t(
             self, object_name: str, function_name: str, return_type: Optional[VBATypeName],
             *args: Union[str, int, float, bool, VBATypeName]) -> Optional[tuple]:
+        return self._query_t(object_name, function_name, return_type, *args)
+
+    def _query_t(
+            self, object_name: Optional[str], function_name: str,
+            return_type: Optional[VBATypeName],
+            *args: Union[str, int, float, bool, VBATypeName]) -> Optional[tuple]:
         modeler = self.get_modeler()
         if modeler is None:
             return None
-        else:
-            modeler.report_method_t(object_name, function_name, return_type, *args)
-            type_names = get_types_vba_t(return_type, *args)
-            res_parts = self.get_last_message_text().split(VALUE_SEPARATOR)
-            if len(type_names) != len(res_parts):
-                raise RuntimeError('Invalid number of return values')
-            res = []
-            for i in range(len(type_names)):
-                res.append(cast_vba_value(res_parts[i], type_names[i]))
-            return tuple(res)
+        values = modeler.read_values(object_name, function_name, return_type, *args)
+        type_names = get_types_vba_t(return_type, *args)
+        if len(type_names) != len(values):
+            raise RuntimeError('Invalid number of return values')
+        return tuple(cast_vba_value(*item) for item in zip(values, type_names))
 
     def query_method_list(
             self, object_name: str, function_name: str,
             *args: Union[str, int, float, bool]) -> Optional[list[str]]:
         modeler = self.get_modeler()
-        if modeler is None:
-            return None
-        else:
-            modeler.report_method_list(object_name, function_name, *args)
-            text = self.get_last_message_text()
-            return text.split(';') if text else []
+        return None if modeler is None else modeler.read_list(object_name, function_name, *args)
 
     def get_quiet_mode_controller(self) -> IQuietModeController:
         return self.quiet_mode_controller

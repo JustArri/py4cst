@@ -285,7 +285,7 @@ args = [
 
 [[methods]]
 name = 'StartLumpedElementNameIteration'
-record_history = false
+return_type = 'int'
 py_name = 'start_name_iteration'
 
 [[methods]]

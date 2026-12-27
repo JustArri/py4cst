@@ -473,6 +473,8 @@ args = [
 
 [[methods]]
 name = 'AddAutomeshFixpointFromId'
+return_type = 'int'
+record_result = true
 args = [
     { name = 'use_xyz', type = 'bool', dimension = 3 },
     { name = 'pick_type', type = 'PickType' },

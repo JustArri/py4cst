@@ -18,6 +18,7 @@ class NativeModeler:
         self.vba = []
         self.history = []
         self.history_code = []
+        self.answer = ""
 
     def add_to_history(self, header, code):
         self.history.append(header)
@@ -25,6 +26,10 @@ class NativeModeler:
 
     def _execute_vba_code(self, code):
         self.vba.append(code)
+        # Answer like CST does: write the text into the file the code opens
+        path = re.search(r'Open "(.*?)" For Output', code)
+        if path is not None:
+            Path(path.group(1)).write_bytes(self.answer.encode("mbcs" if os.name == "nt" else "utf-8"))
         return True
 
 
@@ -53,7 +58,7 @@ class NativeProject:
         self.schematic = NativeSchematic(self)
         self.events = []
         self.design_environment = NativeDesignEnvironment(self)
-        self.message = message
+        self.model3d.answer = message
 
     def activate(self):
         self.events.append("activate")
@@ -62,7 +67,7 @@ class NativeProject:
         return "C:\\own.cst"
 
     def get_messages(self):
-        return [{"text": self.message}]
+        raise AssertionError("The message log is slow and must not be used")
 
 
 class QuietMode:
@@ -120,14 +125,14 @@ class ProjectTests(unittest.TestCase):
     def test_macro_paths_are_returned(self):
         self.assertEqual(self.make("C:\\Macros").get_macro_path(), "C:\\Macros")
         self.assertEqual(self.make("C:\\Macros").get_macro_path_from_index(1), "C:\\Macros")
-        self.assertIn("ReportInformation(GetMacroPathFromIndex(1)", self.native.model3d.vba[-1])
+        self.assertIn("py4cst_text = GetMacroPathFromIndex(1)", self.native.model3d.vba[-1])
         self.assertEqual(self.make("2").get_number_of_macro_paths(), 2)
 
     def test_list_query_joins_the_array_in_vba(self):
         result = self.make("1.5;-2;3e-3").query_method_list("FarfieldPlot", "GetList", "radius")
         self.assertEqual(result, ["1.5", "-2", "3e-3"])
         self.assertIn('r = FarfieldPlot.GetList("radius")', self.native.model3d.vba[-1])
-        self.assertIn("ReportInformation(s)", self.native.model3d.vba[-1])
+        self.assertIn("py4cst_text = s &", self.native.model3d.vba[-1])
         self.assertEqual(self.make("").query_method_list("FarfieldPlot", "GetList", "radius"), [])
 
 
@@ -150,12 +155,97 @@ class ProjectTests(unittest.TestCase):
                      lambda p: p.query_method_t("Obj", "F", V.Boolean, V.String, 3, V.Double)):
             project = self.make()
             # Answer like CST: join the values with whatever separator the code asked for.
-            def answer(code, native=self.native):
-                separator = re.search(r'ReportInformation\(r & "(.*?)" & var0', code).group(1)
-                native.message = separator.join(["True", "a, b", "1.5"])
-                return True
-            self.native.model3d._execute_vba_code = answer
+            native, execute = self.native.model3d, self.native.model3d._execute_vba_code
+            def answer(code, native=native, execute=execute):
+                separator = re.search(r'py4cst_text = r & "(.*?)" & var0', code).group(1)
+                native.answer = separator.join(["True", "a, b", "1.5"])
+                return execute(code)
+            native._execute_vba_code = answer
             self.assertEqual(call(project), (True, "a, b", 1.5))
+
+    def test_text_is_returned_unchanged(self):
+        for text in ("", " a \r\n b ", 'say "hi"', "a" * 100000):
+            self.assertEqual(self.make(text).query_function("F"), text)
+
+    def test_result_file_is_removed(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(tempfile, "tempdir", folder):
+            project = self.make("1")
+            self.assertEqual(project.query_vba("1"), "1")
+            self.assertEqual(os.listdir(folder), [])
+            self.native.model3d._execute_vba_code = mock.Mock(side_effect=RuntimeError("CST error"))
+            with self.assertRaises(RuntimeError):
+                project.query_vba("missing")
+            self.assertEqual(os.listdir(folder), [])
+
+    def test_commands_offered_by_cst_are_called_directly(self):
+        class Dim:
+            value = None
+        def get_values(name, x, y):
+            x.value, y.value = 2.5, name
+            return True
+        project, native = self.make(), self.native.model3d
+        native.GetName = lambda index: f"name {index}"
+        native.Solid = types.SimpleNamespace(
+            GetInt=lambda: 3, GetFloat=lambda: 0.1, GetWhole=lambda: 6.0, IsOff=lambda: False,
+            GetNothing=lambda: None, GetList=lambda kind: (1.5, 2.0), GetValues=get_values)
+        V = VBATypeName
+        self.assertEqual(project.query_function("GetName", 2), "name 2")
+        for name, text in (("GetInt", "3"), ("GetFloat", "0.1"), ("GetWhole", "6"),
+                           ("IsOff", "False"), ("GetNothing", "")):
+            self.assertEqual(project.query_method("Solid", name), text)
+        self.assertEqual(project.query_method_list("Solid", "GetList", "radius"), ["1.5", "2"])
+        with mock.patch.dict(sys.modules, {"cst": mock.Mock(), "cst.interface": mock.Mock(Dim=Dim)}):
+            self.assertEqual(project.query_method_t(
+                "Solid", "GetValues", V.Boolean, "a", V.Double, V.String), (True, 2.5, "a"))
+        self.assertEqual(native.vba, [])
+        # Unknown to Python: VBA is asked instead
+        native.answer = "7"
+        self.assertEqual(project.query_method("Solid", "GetOther"), "7")
+        self.assertIn("py4cst_text = Solid.GetOther()", native.vba[-1])
+
+    def test_unset_outputs_of_direct_calls_are_zero_like_in_vba(self):
+        class Dim:
+            value = None
+        project, V = self.make(), VBATypeName
+        self.native.model3d.Solid = types.SimpleNamespace(GetValues=lambda *args: False)
+        with mock.patch.dict(sys.modules, {"cst": mock.Mock(), "cst.interface": mock.Mock(Dim=Dim)}):
+            self.assertEqual(project.query_method_t(
+                "Solid", "GetValues", V.Boolean, V.Double, V.String, V.Long, V.Boolean),
+                (False, 0, "", 0, False))
+
+    def test_commands_refused_as_direct_calls_run_in_vba(self):
+        project, native = self.make("True"), self.native.model3d
+        refuse = mock.Mock(side_effect=RuntimeError(
+            "... if you call `cst.interface.Model3D.allow_history_commands()` beforehand"))
+        native.Solid, native.F = types.SimpleNamespace(M=refuse), refuse
+        self.assertEqual(project.query_method("Solid", "M", 1), "True")
+        self.assertIn("py4cst_text = Solid.M(1)", native.vba[-1])
+        self.assertEqual(project.query_function("F"), "True")
+        self.assertEqual(project.query_method_list("Solid", "M"), ["True"])
+        with mock.patch.dict(sys.modules, {"cst": mock.Mock(), "cst.interface": mock.Mock()}):
+            self.assertEqual(project.query_method_t("Solid", "M", VBATypeName.Boolean), (True,))
+        self.assertEqual(len(native.vba), 4)
+
+    def test_errors_of_direct_calls_are_not_repeated_in_vba(self):
+        project, native = self.make(), self.native.model3d
+        def fail():
+            raise AttributeError("raised by the command itself")
+        native.Solid = types.SimpleNamespace(Start=mock.Mock(side_effect=fail))
+        with self.assertRaises(AttributeError):
+            project.query_method("Solid", "Start")
+        native.Solid.Start.assert_called_once_with()
+        self.assertEqual(native.vba, [])
+
+    def test_objects_with_own_state_are_only_used_in_vba(self):
+        project, native = self.make("7"), self.native.model3d
+        for name in ("Curve", "FloquetPort", "LumpedElement", "Optimizer", "EigenmodeSolver", "Other"):
+            setattr(native, name, mock.Mock())
+            self.assertEqual(project.query_method(name, "GetNext"), "7")
+            self.assertEqual(getattr(native, name).mock_calls, [])
+        for name in ("GetSelectedTreeItem", "GetNextSelectedTreeItem"):
+            setattr(native, name, mock.Mock())
+            self.assertEqual(project.query_function(name), "7")
+            getattr(native, name).assert_not_called()
 
     def test_lock_works_with_and_without_flag(self):
         project = self.make()

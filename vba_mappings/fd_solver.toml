@@ -83,8 +83,11 @@ values = [ 'on', 'off', 'auto' ]
 name = 'Reset'
 
 [[methods]]
-name = 'start'
-record_history = false
+name = 'Start'
+return_type = 'int'
+python_return_type = 'bool'
+map_return_value = "bool(__retval__)"
+return_value_description = "success"
 
 [[methods]]
 name = 'AcceleratedRestart'
@@ -637,7 +640,7 @@ args = [
 
 [[methods]]
 name = 'GetRCSSweepProperties'
-return_type = { "phi_start" = "Double", "phi_end" = "Double", "num_phi_steps" = "Integer", "theta_start" = "Double", "theta_end" = "Double", "num_theta_steps" = "Integer", "e_inc_theta" = "Double", "e_inc_phi" = "Double", "activation" = "Boolean" }
+return_type = { "phi_start" = "Double", "phi_end" = "Double", "num_phi_steps" = "Long", "theta_start" = "Double", "theta_end" = "Double", "num_theta_steps" = "Long", "e_inc_theta" = "Double", "e_inc_phi" = "Double", "activation" = "Boolean" }
 args = [
     { "name" = "phi_start", type = "__retval__" },
     { "name" = "phi_end", type = "__retval__" },
@@ -699,7 +702,7 @@ vba_call_args = [
 
 [[methods]]
 name = 'UpdateInterpolationSettings'
-record_history = false
+return_type = 'str'
 args = [
     { name = 'navigation_tree_path', type = 'str' },
 ]

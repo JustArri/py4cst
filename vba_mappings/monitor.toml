@@ -353,12 +353,31 @@ return_type = 'str'
 [[methods]]
 name = 'GetMonitorTypeFromIndex'
 args = [{ name = 'index', type = 'int' }]
-return_type = 'FieldType'
+return_type = 'str'
+python_return_type = 'FieldType'
+# CST answers with display names, followed by ' 2D' or ' 3D' for field monitors
+map_return_value = """
+Monitor.FieldType({
+    'E-Field': 'Efield',
+    'H-Field': 'Hfield',
+    'Current': 'Current',
+    'Conduction Current Density': 'Current',
+    'Loss density': 'Powerloss',
+    'E-Energy': 'Eenergy',
+    'H-Energy': 'Henergy',
+    'Space Charge': 'Spacecharge',
+    'Particle Current Density': 'Particlecurrentdensity',
+    'Particle current density': 'Particlecurrentdensity',
+}.get(__retval__.replace(' 2D', '').replace(' 3D', ''), __retval__.replace(' 2D', '').replace(' 3D', '')))"""
+return_value_description = "monitor type"
 
 [[methods]]
 name = 'GetMonitorDomainFromIndex'
 args = [{ name = 'index', type = 'int' }]
-return_type = 'Domain'
+return_type = 'str'
+python_return_type = 'Domain'
+map_return_value = 'Monitor.Domain(__retval__.lower())'
+return_value_description = "monitor domain"
 
 [[methods]]
 name = 'GetMonitorFrequencyFromIndex'

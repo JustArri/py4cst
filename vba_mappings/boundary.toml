@@ -249,17 +249,26 @@ args = [{ name = 'symmetry_type', type = 'ThermalSymmetryType' }]
 [[methods]]
 name = 'GetXSymmetryThermal'
 py_name = 'get_thermal_symmetry_x'
-return_type = 'ThermalSymmetryType'
+return_type = 'str'
+python_return_type = 'ThermalSymmetryType'
+map_return_value = "Boundary.ThermalSymmetryType({'symmetric': 'adiabatic', 'anti-symmetric': 'isothermal'}.get(__retval__, __retval__))"
+return_value_description = "thermal symmetry, CST calls adiabatic 'symmetric' and isothermal 'anti-symmetric'"
 
 [[methods]]
 name = 'GetYSymmetryThermal'
 py_name = 'get_thermal_symmetry_y'
-return_type = 'ThermalSymmetryType'
+return_type = 'str'
+python_return_type = 'ThermalSymmetryType'
+map_return_value = "Boundary.ThermalSymmetryType({'symmetric': 'adiabatic', 'anti-symmetric': 'isothermal'}.get(__retval__, __retval__))"
+return_value_description = "thermal symmetry, CST calls adiabatic 'symmetric' and isothermal 'anti-symmetric'"
 
 [[methods]]
 name = 'GetZSymmetryThermal'
 py_name = 'get_thermal_symmetry_z'
-return_type = 'ThermalSymmetryType'
+return_type = 'str'
+python_return_type = 'ThermalSymmetryType'
+map_return_value = "Boundary.ThermalSymmetryType({'symmetric': 'adiabatic', 'anti-symmetric': 'isothermal'}.get(__retval__, __retval__))"
+return_value_description = "thermal symmetry, CST calls adiabatic 'symmetric' and isothermal 'anti-symmetric'"
 
 [[methods]]
 name = 'XminTemperatureType'
@@ -419,7 +428,7 @@ return_type = { theta = 'Double', phi = 'Double', dir = 'Long' }
 args = [
     { name = 'theta', type = '__retval__' },
     { name = 'phi', type = '__retval__' },
-    { name = 'dir', type = '__retval__', map_enum = { name = 'Direction', values = { 0 = 'inward', 1 = 'outward' } } },
+    { name = 'dir', type = '__retval__', map_enum = { name = 'Direction', values = { -1 = 'inward', 1 = 'outward' } } },
 ]
 
 [[methods]]

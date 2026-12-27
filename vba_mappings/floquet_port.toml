@@ -162,7 +162,7 @@ return_type = 'bool'
 
 [[methods]]
 name = 'GetMode'
-return_type = { __retval__ = 'Boolean', mode_type = 'String', order_x = 'Integer', order_y_prime = 'Integer' }
+return_type = { __retval__ = 'Boolean', mode_type = 'String', order_x = 'Long', order_y_prime = 'Long' }
 args = [
     { name = 'mode_type', type = '__retval__' },
     { name = 'order_x', type = '__retval__' },

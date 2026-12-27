@@ -125,6 +125,113 @@ class MappingMethodTests(unittest.TestCase):
                 self.cached_args("eigenmode_solver", "set_material_evaluation_frequency", *args),
                 ("SetMaterialEvaluationFrequency", sent))
 
+    def test_lower_bound_for_q_is_active_when_a_value_is_given(self):
+        for q_min, sent in ((100, [True, 100]), (None, [False, 0.0])):
+            self.assertEqual(self.cached_args("eigenmode_solver", "set_lower_bound_for_q", q_min),
+                             ("SetLowerBoundForQ", sent))
+
+    def test_field_source_phase_is_sent_in_degrees(self):
+        for phasor, amplitude, phase in ((-1, 1, 180), (2j, 2, 90), (1 - 1j, math.sqrt(2), -45)):
+            name, args = self.cached_args(
+                "asymptotic_solver", "set_field_source_phasor", "s", complex(phasor))
+            self.assertEqual((name, args[0]), ("SetFieldSourcePhasor", "s"))
+            self.assertAlmostEqual(args[1], amplitude)
+            self.assertAlmostEqual(args[2], phase)
+
+    def test_results_of_commands_are_returned(self):
+        for wrapper, method, args, text, result in (
+                ("hf_solver", "start", (), "1", True), ("hf_solver", "start", (), "0", False),
+                ("fd_solver", "start", (), "1", True), ("fd_solver", "start", (), "0", False),
+                ("eigenmode_solver", "start", (), "1", True),
+                ("eigenmode_solver", "start", (), "0", False),
+                ("fd_solver", "update_interpolation_settings", ("1D Results",), "OK", "OK"),
+                ("lumped_element", "start_name_iteration", (), "2", 2),
+                ("curve", "start_curve_name_iteration", ("all",), "2", 2)):
+            with self.subTest(wrapper=wrapper, method=method, text=text):
+                p = QueryProvider(text)
+                value = getattr(generated_class(wrapper)(p), method)(*args)
+                self.assertEqual((value, type(value)), (result, type(result)))
+
+    def test_material_values_are_returned(self):
+        # CST gives no return value here, only the output arguments
+        for names, values, result in (
+                (("epsilon", "mu", "el_sigma", "mag_sigma", "color_rgb", "thermal_conductivity"),
+                 (1.0, 2.0, 3.0), (1.0, 2.0, 3.0)),
+                (("rho", "dynamic_viscosity", "emissivity", "specific_heat", "heat_capacity",
+                  "blood_flow", "metabolic_rate", "voxel_convection"), (4.0,), 4.0)):
+            for name in names:
+                with self.subTest(name=name):
+                    material = generated_class("material")(QueryProvider(values=values))
+                    self.assertEqual(getattr(material, f"get_{name}")("m"), result)
+
+    def test_answers_with_other_names_than_the_settings(self):
+        for wrapper, method, args, text, value in (
+                ("monitor", "get_monitor_type_from_index", (0,), "E-Field 3D", "Efield"),
+                ("monitor", "get_monitor_type_from_index", (0,), "H-Field 2D", "Hfield"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Powerflow 3D", "Powerflow"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Conduction Current Density 3D",
+                 "Current"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Loss density 3D", "Powerloss"),
+                ("monitor", "get_monitor_type_from_index", (0,), "E-Energy 3D", "Eenergy"),
+                ("monitor", "get_monitor_type_from_index", (0,), "H-Energy 3D", "Henergy"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Farfield", "Farfield"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Fieldsource", "Fieldsource"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Space Charge 3D", "Spacecharge"),
+                ("monitor", "get_monitor_type_from_index", (0,), "Particle Current Density 2D",
+                 "Particlecurrentdensity"),
+                ("monitor", "get_monitor_domain_from_index", (0,), "Frequency", "frequency"),
+                ("monitor", "get_monitor_domain_from_index", (0,), "Time", "time"),
+                ("boundary", "get_thermal_symmetry_x", (), "symmetric", "adiabatic"),
+                ("boundary", "get_thermal_symmetry_y", (), "anti-symmetric", "isothermal"),
+                ("boundary", "get_thermal_symmetry_z", (), "none", "none"),
+                ("material", "get_type_of_material", ("m",), "Lossy metal", "Lossy Metal"),
+                ("material", "get_type_of_background_material", (), "Lossy metal", "Lossy Metal"),
+                ("material", "get_type_of_material", ("m",), "Normal", "Normal")):
+            with self.subTest(method=method, text=text):
+                result = getattr(generated_class(wrapper)(QueryProvider(text)), method)(*args)
+                self.assertEqual(result.value, value)
+
+    def test_unit_cell_scan_direction(self):
+        for number, direction in ((1, "outward"), (-1, "inward"), (0, None)):
+            boundary = generated_class("boundary")(QueryProvider(values=(30.0, 40.0, number)))
+            theta, phi, result = boundary.get_unit_cell_scan_angle()
+            self.assertEqual((theta, phi, result and result.value), (30.0, 40.0, direction))
+
+    def test_switches_answered_with_numbers(self):
+        for method in ("is_fpba_used", "is_fpba_gap_detection_active"):
+            for text, result in (("0", False), ("1", True), ("False", False), ("True", True)):
+                mesh = generated_class("mesh")(QueryProvider(text))
+                self.assertIs(getattr(mesh, method)(), result)
+
+    def test_output_arguments_have_the_type_cst_expects(self):
+        types = []
+        p = QueryProvider(values=(True, "TE", 1, 2))
+        p.query_method_t = lambda obj, method, ret, *args: types.append(
+            [str(getattr(a, "value", a)) for a in args]) or p.values
+        self.assertEqual(generated_class("floquet_port")(p).get_mode(), ("TE", 1, 2))
+        generated_class("fd_solver")(p).get_rcs_sweep_properties()
+        self.assertEqual([t.count("Long") for t in types], [2, 2])
+        self.assertNotIn("Integer", types[0] + types[1])
+
+    def test_recorded_fixpoint_returns_its_id(self):
+        args = ((True, False, True), "Endpoint", "c:a", 1, 0, 0)
+        command = 'Mesh.AddAutomeshFixpointFromId(True, False, True, "Endpoint", "c:a", 1, 0, 0)'
+        p = QueryProvider("5")
+        p.query_function = lambda name, *a: p.events.append((name, *a)) or "5"
+        mesh = generated_class("mesh")(p)
+        self.assertEqual(mesh.add_automesh_fixpoint_from_id(*args), 5)
+        self.assertEqual(p.events, [
+            ("history", "Mesh.AddAutomeshFixpointFromId:0",
+             f'StoreGlobalDataValue("py4cst_result", CStr({command}))'),
+            ("RestoreGlobalDataValue", "py4cst_result")])
+        p.events.clear()
+        self.assertIsNone(mesh.add_automesh_fixpoint_from_id(*args, cache=True, flush_cache="Batch"))
+        self.assertEqual(p.events, [("history", "Batch:0", command + os.linesep)])
+        mesh.set_save_history(False)
+        p.events.clear()
+        self.assertEqual(mesh.add_automesh_fixpoint_from_id(*args), 5)
+        self.assertEqual([e[0] for e in p.events], ["query"])
+
     def test_delete_port_flag_follows_the_queued_reset(self):
         p = Provider()
         element = generated_class("lumped_face_element")(p)
@@ -142,6 +249,10 @@ class MappingMethodTests(unittest.TestCase):
         for wrapper, method, args, code in (
                 ("time_signal", "set_excitation_signal_as_reference", ("s", "High Frequency"),
                  'TimeSignal.ExcitationSignalAsReference("s", "High Frequency")'),
+                ("time_signal", "resample_excitation_signal", ("s", 0, 2, 0.1, "High Frequency"),
+                 'TimeSignal.ExcitationSignalResample("s", 0, 2, 0.1, "High Frequency")'),
+                ("material", "convert_material_field", ("in.txt", "out"),
+                 'Material.ConvertMaterialField("in.txt", "out")'),
                 ("port", "change_text_size", (1, 20), "Port.ChangeTextSize(1, 20)")):
             with self.subTest(method=method):
                 p = Provider()

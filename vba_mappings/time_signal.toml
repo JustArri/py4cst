@@ -195,6 +195,7 @@ args = [
 name = 'ExcitationSignalResample'
 py_name = 'resample_excitation_signal'
 cache = true
+flush_cache = 'ExcitationSignalResample (TimeSignal)'
 args = [
     { name = 'signal_name', type = 'str' },
     { name = 't_min', type = 'float' },

@@ -280,6 +280,13 @@ class WrapperGen:
                 f"incompatible parameters: [{id}]: cached methods cannot return values"
             )
 
+        # For commands that change the model and return a value
+        record_result = check_bool(f"{id}.record_result", method.get("record_result", False))
+        if record_result and (ret_dtype != "int" or py_ret_dtype != "None" or not record_history):
+            raise ValueError(
+                f"incompatible parameters: [{id}]: record_result needs history and return type int"
+            )
+
         flush_cache = method.get("flush_cache")
         if flush_cache is not None:
             flush_cache = check_string(f"{id}.flush_cache", flush_cache)
@@ -489,6 +496,8 @@ class WrapperGen:
             py_ret_dtype_code = ret_dtype
         else:
             py_ret_dtype_code = py_ret_dtype
+        if record_result:
+            py_ret_dtype_code = f"Optional[{py_ret_dtype_code}]"
         def_line = f"def {py_name}({py_args_code}) -> {py_ret_dtype_code}:"
 
         body_lines = []
@@ -515,7 +524,9 @@ class WrapperGen:
         if override_class is not None:
             self_expr = f"{override_class}(self.vbap)"
 
-        if ret_dtype != "None" or not record_history:
+        if record_result:
+            docs_lines.extend(["", "Returns", "-------", "Result of the command, None if it is queued"])
+        elif ret_dtype != "None" or not record_history:
             body_lines.append(indent("if cache:"))
             body_lines.append(indent(indent('raise ValueError("This method cannot be cached")')))
         body_lines.append(indent("if not cache and flush_cache is not None:"))
@@ -589,6 +600,13 @@ class WrapperGen:
                     body_lines.append(indent(indent(f"{self_expr}.record_method({vba_call_args_code})")))
                 else:
                     body_lines.append(indent(f"{self_expr}.invoke_method({vba_call_args_code})"))
+            elif record_result:
+                body_lines.append(indent("if not cache:"))
+                body_lines.append(indent(indent(f"return {self_expr}.record_method_int({vba_call_args_code})")))
+                body_lines.append(indent(f"{self_expr}.cache_method({vba_call_args_code})"))
+                body_lines.append(indent("if flush_cache is not None:"))
+                body_lines.append(indent(indent("self.flush_cache(flush_cache)")))
+                body_lines.append(indent("return None"))
             elif ret_mapping is not None:
                 body_lines.append(indent(f"__retval__ = {self_expr}.{hl_method}({vba_call_args_code})"))
                 body_lines.append(indent(f"return {ret_mapping}"))

@@ -165,7 +165,10 @@ return_type = 'int'
 
 [[methods]]
 name = 'Start'
-record_history = false
+return_type = 'int'
+python_return_type = 'bool'
+map_return_value = "bool(__retval__)"
+return_value_description = "success"
 
 [[methods]]
 name = 'AutoNormImpedance'

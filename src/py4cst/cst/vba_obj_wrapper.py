@@ -1,4 +1,5 @@
 from . import IVBAProvider, VBATypeName
+from .history_list_generator import RESULT_NAME
 from typing import Optional, Union
 
 class VBAObjWrapper:
@@ -16,6 +17,13 @@ class VBAObjWrapper:
             self.history_list.invoke_method(self.native_obj_name, name, *args)
         else:
             self.vbap.invoke_method(self.native_obj_name, name, *args)
+
+    def record_method_int(self, name: str, *args: Union[str, int, float, bool]) -> int:
+        """Changes the model like record_method and returns the result of the command."""
+        if not self.save_history:
+            return self.query_method_int(name, *args)
+        self.history_list.invoke_method_with_result(self.native_obj_name, name, *args)
+        return int(self.vbap.query_function('RestoreGlobalDataValue', RESULT_NAME))
 
     def cache_method(self, name: str, *args: Union[str, int, float, bool]) -> None:
         if self.save_history:
@@ -40,7 +48,8 @@ class VBAObjWrapper:
         return float(self.query_method_str(name, *args))
 
     def query_method_bool(self, name: str, *args: Union[str, int, float, bool]) -> bool:
-        return self.query_method_str(name, *args) != 'False'
+        # Some commands answer 0 or 1
+        return self.query_method_str(name, *args) not in ('False', '0')
 
     def query_method_float_list(
             self, name: str, *args: Union[str, int, float, bool]) -> list[float]:

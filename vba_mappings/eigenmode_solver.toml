@@ -17,7 +17,10 @@ name = 'Reset'
 
 [[methods]]
 name = 'Start'
-return_type = 'bool'
+return_type = 'int'
+python_return_type = 'bool'
+map_return_value = "bool(__retval__)"
+return_value_description = "success"
 
 [[methods]]
 name = 'SetMeshAdaptationHex'
@@ -68,7 +71,8 @@ vba_call_args = [true, 'freq or 0.0']
 
 [[methods]]
 name = 'SetLowerBoundForQ'
-args = [{ name = 'q_min', type = 'float', optional = true, expansion_method = 'flag/value' }]
+args = [{ name = 'q_min', type = 'float', optional = true }]
+vba_call_args = ['q_min is not None', 'q_min or 0.0']
 
 [[methods]]
 name = 'SetMaxNumberOfThreads'

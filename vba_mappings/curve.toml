@@ -56,7 +56,7 @@ args = [
 
 [[methods]]
 name = 'StartCurveNameIteration'
-record_history = false
+return_type = 'int'
 args = [{ name = 'it_type', type = 'IterationType' }]
 
 [[methods]]

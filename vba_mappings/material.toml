@@ -1792,6 +1792,7 @@ args = [
 [[methods]]
 name = 'ConvertMaterialField'
 cache = true
+flush_cache = 'ConvertMaterialField (Material)'
 args = [
     { name = 'file_path_in', type = 'str' },
     { name = 'file_path_out', type = 'str' },
@@ -2738,11 +2739,19 @@ args = [
 
 [[methods]]
 name = 'GetTypeOfBackgroundMaterial'
-return_type = 'Type'
+return_type = 'str'
+python_return_type = 'Type'
+# CST writes 'Lossy metal' here
+map_return_value = "Material.Type('Lossy Metal' if __retval__ == 'Lossy metal' else __retval__)"
+return_value_description = "material type"
 
 [[methods]]
 name = 'GetTypeOfMaterial'
-return_type = 'Type'
+return_type = 'str'
+python_return_type = 'Type'
+# CST writes 'Lossy metal' here
+map_return_value = "Material.Type('Lossy Metal' if __retval__ == 'Lossy metal' else __retval__)"
+return_value_description = "material type"
 args = [
     { name = 'material_name', type = 'str' },
 ]
@@ -2750,84 +2759,74 @@ args = [
 [[methods]]
 name = 'GetColour'
 py_name = 'get_color_rgb'
-return_type = { __retval__ = 'Boolean', r = 'Double', g = 'Double', b = 'Double' }
+return_type = { r = 'Double', g = 'Double', b = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'r', type = '__retval__' },
     { name = 'g', type = '__retval__' },
     { name = 'b', type = '__retval__' },
 ]
-python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
 return_value_description = """
 Color
-    (r, g, b) *on success* | None
+    (r, g, b)
 """
 
 [[methods]]
 name = 'GetEpsilon'
-return_type = { __retval__ = 'Boolean', eps_x = 'Double', eps_y = 'Double', eps_z = 'Double' }
+return_type = { eps_x = 'Double', eps_y = 'Double', eps_z = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'eps_x', type = '__retval__' },
     { name = 'eps_y', type = '__retval__' },
     { name = 'eps_z', type = '__retval__' },
 ]
-python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
 return_value_description = """
 Epsilon
-    (x, y, z) *on success* | None
+    (x, y, z)
 """
 
 [[methods]]
 name = 'GetMu'
-return_type = { __retval__ = 'Boolean', mu_x = 'Double', mu_y = 'Double', mu_z = 'Double' }
+return_type = { mu_x = 'Double', mu_y = 'Double', mu_z = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'mu_x', type = '__retval__' },
     { name = 'mu_y', type = '__retval__' },
     { name = 'mu_z', type = '__retval__' },
 ]
-python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
 return_value_description = """
 Mu
-    (x, y, z) *on success* | None
+    (x, y, z)
 """
 
 [[methods]]
 name = 'GetSigma'
 py_name = 'get_el_sigma'
-return_type = { __retval__ = 'Boolean', sigma_x = 'Double', sigma_y = 'Double', sigma_z = 'Double' }
+return_type = { sigma_x = 'Double', sigma_y = 'Double', sigma_z = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'sigma_x', type = '__retval__' },
     { name = 'sigma_y', type = '__retval__' },
     { name = 'sigma_z', type = '__retval__' },
 ]
-python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
 return_value_description = """
 Sigma - electric
-    (x, y, z) *on success* | None
+    (x, y, z)
 """
 
 [[methods]]
 name = 'GetSigmaM'
 py_name = 'get_mag_sigma'
-return_type = { __retval__ = 'Boolean', sigma_x = 'Double', sigma_y = 'Double', sigma_z = 'Double' }
+return_type = { sigma_x = 'Double', sigma_y = 'Double', sigma_z = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'sigma_x', type = '__retval__' },
     { name = 'sigma_y', type = '__retval__' },
     { name = 'sigma_z', type = '__retval__' },
 ]
-python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
 return_value_description = """
 Sigma - magnetic
-    (x, y, z) *on success* | None
+    (x, y, z)
 """
 
 [[methods]]
@@ -2863,130 +2862,128 @@ Impedance
 
 [[methods]]
 name = 'GetRho'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Rho
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetDynamicViscosity'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Dynamic viscosity
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetEmissivity'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Emissivity
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetThermalConductivity'
-return_type = { __retval__ = 'Boolean', x = 'Double', y = 'Double', z = 'Double' }
+return_type = { x = 'Double', y = 'Double', z = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'x', type = '__retval__' },
     { name = 'y', type = '__retval__' },
     { name = 'z', type = '__retval__' },
 ]
-python_return_type = 'Optional[Tuple]'
-map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
 return_value_description = """
 Thermal conductivity
-    (x, y, z) *on success* | None
+    (x, y, z)
 """
 
 [[methods]]
 name = 'GetSpecificHeat'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Specific heat
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetHeatCapacity'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Heat capacity
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetBloodFlow'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Blood flow
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetMetabolicRate'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Metabolic rate
-    value *on success* | None
+    value
 """
 
 [[methods]]
 name = 'GetVoxelConvection'
-return_type = { __retval__ = 'Boolean', value = 'Double' }
+return_type = { value = 'Double' }
 args = [
     { name = 'material_name', type = 'str' },
     { name = 'value', type = '__retval__' },
 ]
-python_return_type = 'Optional[float]'
-map_return_value = 'None if not __retval__[0] else __retval__[1]'
+python_return_type = 'float'
+map_return_value = '__retval__[0]'
 return_value_description = """
 Voxel convection
-    value *on success* | None
+    value
 """
 
 [[methods]]

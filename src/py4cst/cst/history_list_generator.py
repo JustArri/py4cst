@@ -4,6 +4,9 @@ from typing import Optional, Union, Protocol
 import os
 import uuid
 
+# Global data value of CST which holds the return value of a recorded command
+RESULT_NAME = 'py4cst_result'
+
 class HistoryItem:
     def __init__(
             self, object_name: Optional[str], method_name: str,
@@ -29,6 +32,10 @@ class HistoryListGenerator:
     def invoke_method(self, object_name, method_name, *args) -> None:
         self.generate_item(HistoryItem(object_name, method_name, *args))
 
+    def invoke_method_with_result(self, object_name, method_name, *args) -> None:
+        """Like invoke_method, but keeps the return value for RestoreGlobalDataValue."""
+        self.generate_item(HistoryItem(object_name, method_name, *args), RESULT_NAME)
+
     def cache_method(self, object_name, method_name, *args) -> None:
         self.history.append(HistoryItem(object_name, method_name, *args))
 
@@ -46,13 +53,16 @@ class HistoryListGenerator:
         self.history.clear()
         self.history_list_provider.add_to_history(item_name, code)
 
-    def generate_item(self, item: HistoryItem):
+    def generate_item(self, item: HistoryItem, result_name: Optional[str] = None):
         name = '' if item.object_name is None else f'{item.object_name}.'
         name += item.method_name
         name_id = self.names.get(name, 0)
         self.names[name] = name_id + 1
         name += f':{name_id}{self.title_suffix}'
-        self.history_list_provider.add_to_history(name, item.to_vba_code())
+        code = item.to_vba_code()
+        if result_name is not None:
+            code = f'StoreGlobalDataValue("{result_name}", CStr({code}))'
+        self.history_list_provider.add_to_history(name, code)
 
 class IHistoryListGeneratorProvider(Protocol):
     def get_history_list_generator(self) -> HistoryListGenerator: ...
