@@ -1,0 +1,90 @@
+object = 'BlendCurve'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+description = "Name of the new curve item, which touches the shortened items. Extruding, covering or sweeping uses them together."
+args = [
+    { name = 'name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "Curve which contains both items."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'CurveItem1'
+py_name = 'set_curve_item1'
+cache = true
+description = "Name without the curve, for example 'rectangle1'. Both items can be the same."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'CurveItem2'
+py_name = 'set_curve_item2'
+cache = true
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Radius'
+py_name = 'set_radius'
+cache = true
+description = "Radius of the rounded corner. CST does not check that it fits: a too large value gives a wrong curve without an error."
+args = [
+    { name = 'radius', type = 'float' },
+]
+
+[[methods]]
+name = 'EdgeId1'
+py_name = 'set_edge_id1'
+cache = true
+description = "Edge of item 1 which ends in the corner. The first two corners of a rectangle or polygon are the points 1 and 2 with the edge 1 between them. Every created corner changes the numbers of the item, so use separate lines for outlines with several corners: a line always has the edge 1 between its start point 1 and its end point 2."
+args = [
+    { name = 'edge_id', type = 'int' },
+]
+
+[[methods]]
+name = 'EdgeId2'
+py_name = 'set_edge_id2'
+cache = true
+description = "Edge of item 2 which ends in the corner."
+args = [
+    { name = 'edge_id', type = 'int' },
+]
+
+[[methods]]
+name = 'VertexId1'
+py_name = 'set_vertex_id1'
+cache = true
+description = "Point of the corner in item 1, see set_edge_id1(). Curve.get_point_coordinates() uses the same numbers. CST crashes if the point belongs to neither of the two edges."
+args = [
+    { name = 'vertex_id', type = 'int' },
+]
+
+[[methods]]
+name = 'VertexId2'
+py_name = 'set_vertex_id2'
+cache = true
+description = "Point of the corner in item 2."
+args = [
+    { name = 'vertex_id', type = 'int' },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create BlendCurve'

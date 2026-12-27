@@ -1,4 +1,8 @@
 object = 'Solid'
+
+[[imports]]
+module = 'typing'
+attribute = 'Optional'
 save_history = true
 
 [[enums]]
@@ -322,3 +326,193 @@ args = [
     { name = 'volume_refinement', type = 'bool' },
     { name = 'volume_refinement_factor', type = 'float' },
 ]
+
+[[methods]]
+name = 'DoesExist'
+return_type = 'bool'
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetNextFreeName'
+return_type = 'str'
+description = "Name not used by any solid yet."
+
+[[methods]]
+name = 'GetNumberOfShapes'
+return_type = 'int'
+
+[[methods]]
+name = 'GetNameOfShapeFromIndex'
+return_type = 'str'
+description = "Name including the component, for example 'component1:solid1'. The first index is 0, an empty string means there is no such shape."
+args = [
+    { name = 'index', type = 'int' },
+]
+
+[[methods]]
+name = 'GetMaterialNameForShape'
+return_type = 'str'
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetVolume'
+return_type = 'float'
+description = "Volume in the geometry units of the project."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetMass'
+return_type = 'float'
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetArea'
+return_type = 'float'
+description = "Surface area in the geometry units of the project."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetLooseBoundingBoxOfShape'
+return_type = { __retval__ = 'Boolean', x_min = 'Double', x_max = 'Double', y_min = 'Double', y_max = 'Double', z_min = 'Double', z_max = 'Double' }
+description = "The whole solid is inside of this box in global coordinates, but the box can be larger than necessary."
+args = [
+    { name = 'solid_name', type = 'str' },
+    { name = 'x_min', type = '__retval__' },
+    { name = 'x_max', type = '__retval__' },
+    { name = 'y_min', type = '__retval__' },
+    { name = 'y_max', type = '__retval__' },
+    { name = 'z_min', type = '__retval__' },
+    { name = 'z_max', type = '__retval__' },
+]
+python_return_type = 'Optional[Tuple]'
+map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
+return_value_description = """
+bounding box
+    (x_min, x_max, y_min, y_max, z_min, z_max) *on success* | None
+"""
+
+[[methods]]
+name = 'GetNumberOfPoints'
+return_type = 'int'
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetPointCoordinates'
+return_type = { __retval__ = 'Boolean', x = 'Double', y = 'Double', z = 'Double' }
+args = [
+    { name = 'solid_name', type = 'str' },
+    { name = 'pid', type = 'str' },
+    { name = 'x', type = '__retval__' },
+    { name = 'y', type = '__retval__' },
+    { name = 'z', type = '__retval__' },
+]
+python_return_type = 'Optional[Tuple]'
+map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
+return_value_description = """
+coordinates
+    (x, y, z) *on success* | None
+"""
+
+[[methods]]
+name = 'GetAnyFaceIdFromSolid'
+return_type = 'int'
+description = "Id of the first face, -1 if there is none."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsSolidShape'
+return_type = 'bool'
+description = "False if the shape is only a sheet without a volume."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsHybridShape'
+return_type = 'bool'
+description = "True if the shape has both solid and sheet parts."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsPointInsideShape'
+return_type = 'bool'
+args = [
+    { name = 'coords', type = 'float', dimension = 3 },
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsPointOnAnyEdgeOfShape'
+return_type = 'bool'
+args = [
+    { name = 'coords', type = 'float', dimension = 3 },
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsConsideredForSimulation'
+return_type = 'bool'
+description = "Only available since CST 2027."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsConsideredForBoundingBox'
+return_type = 'bool'
+description = "Only available since CST 2027."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsIndividualColorEnabled'
+return_type = 'bool'
+description = "Only available since CST 2027."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetColor'
+return_type = { r = 'Double', g = 'Double', b = 'Double' }
+description = "Only available since CST 2027."
+args = [
+    { name = 'solid_name', type = 'str' },
+    { name = 'r', type = '__retval__' },
+    { name = 'g', type = '__retval__' },
+    { name = 'b', type = '__retval__' },
+]
+return_value_description = """
+color
+    (red, green, blue), each from 0 to 1
+"""
+
+[[methods]]
+name = 'CheckIntersectionFor'
+return_type = 'bool'
+description = "True if the solid intersects others in a way relevant for the simulation. A metal overlapping a dielectric is reported only for the dielectric. Get their names with get_next_encountered_intersection(). Only available since CST 2027."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetNextEncounteredIntersection'
+return_type = 'str'
+description = "Next solid found by check_intersection_for(), an empty string after the last one. Only available since CST 2027."

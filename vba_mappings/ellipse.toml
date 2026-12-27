@@ -1,0 +1,73 @@
+object = 'Ellipse'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'ellipse_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'XRadius'
+py_name = 'set_x_radius'
+cache = true
+args = [
+    { name = 'radius', type = 'float' },
+]
+
+[[methods]]
+name = 'YRadius'
+py_name = 'set_y_radius'
+cache = true
+args = [
+    { name = 'radius', type = 'float' },
+]
+
+[[methods]]
+name = 'Xcenter'
+py_name = 'set_center_x'
+cache = true
+args = [
+    { name = 'x', type = 'float' },
+]
+
+[[methods]]
+name = 'Ycenter'
+py_name = 'set_center_y'
+cache = true
+args = [
+    { name = 'y', type = 'float' },
+]
+
+[[methods]]
+name = 'Segments'
+py_name = 'set_number_of_segments'
+cache = true
+args = [
+    { name = 'num', type = 'int' },
+]
+
+[[methods]]
+name = 'Segments'
+py_name = 'set_infinite_number_of_segments'
+cache = true
+vba_call_args = [ 0 ]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create Ellipse'

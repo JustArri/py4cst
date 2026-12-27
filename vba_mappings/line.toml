@@ -1,0 +1,61 @@
+# Without the brackets VBA takes Line for the statement Line Input
+object = '[Line]'
+class_name = 'Line'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'line_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'X1'
+py_name = 'set_start_point_x'
+cache = true
+args = [
+    { name = 'x', type = 'float' },
+]
+
+[[methods]]
+name = 'Y1'
+py_name = 'set_start_point_y'
+cache = true
+args = [
+    { name = 'y', type = 'float' },
+]
+
+[[methods]]
+name = 'X2'
+py_name = 'set_end_point_x'
+cache = true
+args = [
+    { name = 'x', type = 'float' },
+]
+
+[[methods]]
+name = 'Y2'
+py_name = 'set_end_point_y'
+cache = true
+args = [
+    { name = 'y', type = 'float' },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create Line'

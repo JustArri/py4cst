@@ -1,0 +1,56 @@
+object = 'TrimCurves'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "Curve which contains both items."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'CurveItem1'
+py_name = 'set_curve_item1'
+cache = true
+description = "Name without the curve, for example 'rectangle1'."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'CurveItem2'
+py_name = 'set_curve_item2'
+cache = true
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'DeleteEdges1'
+py_name = 'set_edges_to_delete1'
+cache = true
+description = "Edges of item 1 to delete after both items were split at their intersections. The first part of a split edge keeps its number, the other parts get new numbers after the existing ones."
+args = [
+    { name = 'edge_ids', type = 'list[int]' },
+]
+vba_call_args = ["','.join(str(i) for i in edge_ids)"]
+
+[[methods]]
+name = 'DeleteEdges2'
+py_name = 'set_edges_to_delete2'
+cache = true
+description = "Edges of item 2 to delete after both items were split at their intersections. The first part of a split edge keeps its number, the other parts get new numbers after the existing ones."
+args = [
+    { name = 'edge_ids', type = 'list[int]' },
+]
+vba_call_args = ["','.join(str(i) for i in edge_ids)"]
+
+[[methods]]
+name = 'Trim'
+cache = true
+flush_cache = 'Trim curves'

@@ -1,0 +1,51 @@
+object = 'Polygon'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'polygon_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Point'
+py_name = 'set_first_point'
+cache = true
+args = [
+    { name = 'uv', type = 'float', dimension = 2 },
+]
+
+[[methods]]
+name = 'LineTo'
+py_name = 'add_line_to'
+cache = true
+args = [
+    { name = 'uv', type = 'float', dimension = 2 },
+]
+
+[[methods]]
+name = 'RLine'
+py_name = 'add_line_relative'
+cache = true
+args = [
+    { name = 'uv', type = 'float', dimension = 2 },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create Polygon'

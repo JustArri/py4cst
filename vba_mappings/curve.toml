@@ -2,6 +2,10 @@ object = 'Curve'
 
 [[imports]]
 module = 'typing'
+attribute = 'List'
+
+[[imports]]
+module = 'typing'
 attribute = 'Optional'
 
 [[enums]]
@@ -89,3 +93,65 @@ return_type = 'int'
 name = 'IsClosed'
 args = [{ name = 'item_name', type = 'str' }]
 return_type = 'bool'
+
+[[methods]]
+name = 'GetLength'
+return_type = 'float'
+description = "Length of a curve item, for example 'curve1:line1'."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'IsCurve'
+return_type = 'bool'
+description = "Only available since CST 2027."
+args = [
+    { name = 'name', type = 'str' },
+]
+
+# IsCurveItem is left out: CST 2027 returns True for every name that is not a curve
+
+[[methods]]
+name = 'GetAllCurveNames'
+return_type = 'str'
+description = "Names of all curves, or only of those inside the given curve. Only available since CST 2027."
+args = [
+    { name = 'curve_name', type = 'str', default = '' },
+]
+python_return_type = 'List[str]'
+map_return_value = "[name for name in __retval__.split(',') if name]"
+return_value_description = """
+list of names
+"""
+
+[[methods]]
+name = 'GetAllCurveItemNames'
+return_type = 'str'
+description = "Names of all curve items, or only of those inside the given curve. Only available since CST 2027."
+args = [
+    { name = 'curve_name', type = 'str', default = '' },
+]
+python_return_type = 'List[str]'
+map_return_value = "[name for name in __retval__.split(',') if name]"
+return_value_description = """
+list of names
+"""
+
+[[methods]]
+name = 'SampleCoordinates'
+return_type = { __retval__ = 'Boolean', x = 'Double', y = 'Double', z = 'Double' }
+description = "Coordinates at a relative position from 0 (start of the curve item) to 1 (its end). Only available since CST 2027."
+args = [
+    { name = 'item_name', type = 'str' },
+    { name = 'position', type = 'float' },
+    { name = 'x', type = '__retval__' },
+    { name = 'y', type = '__retval__' },
+    { name = 'z', type = '__retval__' },
+]
+python_return_type = 'Optional[Tuple]'
+map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
+return_value_description = """
+coordinates
+    (x, y, z) *on success* | None
+"""

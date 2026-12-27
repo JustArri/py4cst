@@ -1,0 +1,78 @@
+object = 'ExtrudeCurve'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'name', type = 'str' },
+]
+
+[[methods]]
+name = 'Component'
+py_name = 'set_component'
+cache = true
+args = [
+    { name = 'component_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Material'
+py_name = 'set_material'
+cache = true
+args = [
+    { name = 'mat_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "Curve item to extrude, for example 'curve1:circle1'. It must be closed and planar, touching curve items are used together."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Thickness'
+py_name = 'set_thickness'
+cache = true
+description = "A negative thickness extrudes in the opposite direction."
+args = [
+    { name = 'thickness', type = 'float' },
+]
+
+[[methods]]
+name = 'Twistangle'
+py_name = 'set_twist_angle_deg'
+cache = true
+args = [
+    { name = 'angle_deg', type = 'float' },
+]
+
+[[methods]]
+name = 'Taperangle'
+py_name = 'set_taper_angle_deg'
+cache = true
+description = "A negative angle makes the shape narrower along the extrusion, a positive one wider."
+args = [
+    { name = 'angle_deg', type = 'float' },
+]
+
+[[methods]]
+name = 'DeleteProfile'
+py_name = 'set_delete_profile'
+cache = true
+description = "CST deletes the curve by default. Set it to False to keep it. This setting is missing in the CST help."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create ExtrudeCurve'

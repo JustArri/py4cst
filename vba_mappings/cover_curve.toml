@@ -1,0 +1,52 @@
+object = 'CoverCurve'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'name', type = 'str' },
+]
+
+[[methods]]
+name = 'Component'
+py_name = 'set_component'
+cache = true
+args = [
+    { name = 'component_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Material'
+py_name = 'set_material'
+cache = true
+args = [
+    { name = 'mat_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "Curve item to fill with a sheet, for example 'curve1:circle1'. It must be closed and planar, touching curve items are used together."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'DeleteCurve'
+py_name = 'set_delete_curve'
+cache = true
+description = "CST deletes the curve by default. Set it to False to keep it. This setting is missing in the CST help."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create CoverCurve'

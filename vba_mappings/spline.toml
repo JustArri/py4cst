@@ -1,0 +1,53 @@
+object = 'Spline'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'spline_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Point'
+py_name = 'set_first_point'
+cache = true
+args = [
+    { name = 'uv', type = 'float', dimension = 2 },
+]
+
+[[methods]]
+name = 'LineTo'
+py_name = 'add_point'
+cache = true
+description = "The spline passes through its first and last point, the points between only attract it."
+args = [
+    { name = 'uv', type = 'float', dimension = 2 },
+]
+
+[[methods]]
+name = 'RLine'
+py_name = 'add_point_relative'
+cache = true
+description = "The spline passes through its first and last point, the points between only attract it."
+args = [
+    { name = 'uv', type = 'float', dimension = 2 },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create Spline'

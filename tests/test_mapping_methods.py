@@ -325,6 +325,32 @@ class MappingMethodTests(unittest.TestCase):
                 p = QueryProvider(values=(False, "", 0.0, 0.0, 0.0, 0.0, *([0.0] * (len(extra) - 1)), False))
                 self.assertIsNone(cls(p).get_properties(4))
 
+    def test_line_is_not_taken_for_the_vba_statement(self):
+        p = Provider()
+        generated_class("line")(p).set_end_point_x(4, cache=True, flush_cache=None)
+        self.assertEqual(p.history.history[-1].to_vba_code(), "[Line].X2(4)")
+
+    def test_curve_names_are_split(self):
+        for text, names in (("", []), ("curve1", ["curve1"]), ("a:l1,a:l2", ["a:l1", "a:l2"])):
+            for method in ("get_all_curve_names", "get_all_curve_item_names"):
+                with self.subTest(text=text, method=method):
+                    curve = generated_class("curve")(QueryProvider(text))
+                    self.assertEqual(getattr(curve, method)(), names)
+
+    def test_missing_shapes_and_picks_have_no_coordinates(self):
+        for wrapper, method, args, size in (
+                ("solid", "get_point_coordinates", ("c:s", "1"), 3),
+                ("solid", "get_loose_bounding_box_of_shape", ("c:s",), 6),
+                ("pick", "get_picked_point_coordinates_by_index", (0,), 3),
+                ("curve", "sample_coordinates", ("c:l", 0.5), 3)):
+            values = tuple(float(i) for i in range(size))
+            with self.subTest(wrapper=wrapper, method=method):
+                cls = generated_class(wrapper)
+                found = getattr(cls(QueryProvider(values=(True, *values))), method)(*args)
+                missing = getattr(cls(QueryProvider(values=(False, *values))), method)(*args)
+                self.assertEqual(found, values)
+                self.assertIsNone(missing)
+
     def test_generator_rejects_duplicate_python_names(self):
         with self.assertRaisesRegex(ValueError, "duplicate method"):
             WrapperGen('object = "Test"\n[[methods]]\nname = "Go"\n'

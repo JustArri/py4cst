@@ -1,0 +1,45 @@
+object = 'Rectangle'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'rectangle_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Xrange'
+py_name = 'set_x_range'
+cache = true
+args = [
+    { name = 'x_min', type = 'float' },
+    { name = 'x_max', type = 'float' },
+]
+
+[[methods]]
+name = 'Yrange'
+py_name = 'set_y_range'
+cache = true
+args = [
+    { name = 'y_min', type = 'float' },
+    { name = 'y_max', type = 'float' },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create Rectangle'

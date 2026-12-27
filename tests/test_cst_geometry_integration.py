@@ -561,6 +561,411 @@ class CSTGeometryTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             project.query_method("Material", "GetTypeOfMaterial", "missing")
 
+    def assertCoordinates(self, actual, expected, msg=None):
+        self.assertIsNotNone(actual, msg)
+        self.assertEqual(len(actual), len(expected), msg)
+        for value, wanted in zip(actual, expected):
+            self.assertAlmostEqual(value, wanted, 4, f"{msg}: {actual} != {expected}")
+
+    def curve_shape(self, cls, name, *settings):
+        shape = cls(self.project)
+        shape.reset()
+        shape.set_name(name)
+        shape.set_curve("curves")
+        for method, *args in settings:
+            getattr(shape, method)(*args)
+        shape.create()
+
+    def test_solid_queries(self):
+        from py4cst.cst.wrappers import Material
+        solid, project = self.solid, self.project
+        material = Material(project)
+        material.reset()
+        material.set_name("heavy")
+        material.set_material_density(2000)
+        material.create()
+        self.assertEqual(solid.get_number_of_shapes(), 0)
+        self.brick("a", 0, 2, "heavy")
+        self.brick("b", 5, 6)
+        a = "cell:a"
+        self.assertTrue(solid.does_exist(a))
+        self.assertFalse(solid.does_exist("cell:c"))
+        self.assertFalse(solid.does_exist(f"cell:{solid.get_next_free_name()}"))
+        self.assertEqual(solid.get_number_of_shapes(), 2)
+        self.assertEqual(
+            {solid.get_name_of_shape_from_index(0), solid.get_name_of_shape_from_index(1)},
+            {a, "cell:b"})
+        self.assertEqual(solid.get_name_of_shape_from_index(2), "")
+        self.assertEqual(solid.get_material_name_for_shape(a), "heavy")
+        self.assertAlmostEqual(solid.get_volume(a), 2)
+        self.assertAlmostEqual(solid.get_area(a), 10)
+        self.assertAlmostEqual(solid.get_mass(a) / solid.get_volume(a) / 2000 * 1e9, 1, 5)
+        x_min, x_max, y_min, y_max, z_min, z_max = solid.get_loose_bounding_box_of_shape(a)
+        for low, high, end in ((x_min, x_max, 2), (y_min, y_max, 1), (z_min, z_max, 1)):
+            self.assertLessEqual(low, 1e-6)
+            self.assertGreaterEqual(high, end - 1e-6)
+            self.assertLess(high - low, end + 1)
+        self.assertIsNone(solid.get_loose_bounding_box_of_shape("cell:c"))
+        self.assertEqual(solid.get_number_of_points(a), 8)
+        corners = {tuple(round(value, 6) + 0.0 for value in solid.get_point_coordinates(a, str(pid)))
+                   for pid in range(1, 9)}
+        self.assertEqual(corners, {(x, y, z) for x in (0, 2) for y in (0, 1) for z in (0, 1)})
+        self.assertGreater(solid.get_any_face_id_from_solid(a), 0)
+        self.assertTrue(solid.is_solid_shape(a))
+        self.assertFalse(solid.is_hybrid_shape(a))
+        self.assertTrue(solid.is_point_inside_shape((1, 0.5, 0.5), a))
+        self.assertFalse(solid.is_point_inside_shape((3, 0.5, 0.5), a))
+        self.assertTrue(solid.is_point_on_any_edge_of_shape((1, 0, 0), a))
+        self.assertFalse(solid.is_point_on_any_edge_of_shape((1, 0.5, 0), a))
+        if "2024" in self.interface.get_version():
+            return
+        self.assertTrue(solid.is_considered_for_simulation(a))
+        solid.set_use_for_simulation(a, False)
+        self.assertFalse(solid.is_considered_for_simulation(a))
+        self.assertTrue(solid.is_considered_for_bounding_box(a))
+        self.assertFalse(solid.is_individual_color_enabled(a))
+        solid.set_use_individual_color(a, True)
+        solid.change_individual_color(a, (255, 0, 51))
+        self.assertTrue(solid.is_individual_color_enabled(a))
+        self.assertCoordinates(solid.get_color(a), (1, 0, 0.2))
+        self.assertFalse(solid.check_intersection_for("cell:b"))
+        self.brick("c", 5.5, 7, "heavy")
+        self.assertFalse(solid.check_intersection_for("cell:b"))  # The metal keeps its shape
+        self.assertTrue(solid.check_intersection_for("cell:c"))
+        self.assertEqual(solid.get_next_encountered_intersection(), "cell:b")
+        self.assertEqual(solid.get_next_encountered_intersection(), "")
+
+    def test_curve_shapes(self):
+        from math import asinh, pi, sqrt
+        from py4cst.cst.wrappers import (
+            Circle, Curve, Ellipse, Line, Polygon, Polygon3D, Rectangle, Spline)
+        curve = Curve(self.project)
+        curve.new_curve("curves")
+        self.curve_shape(Line, "line", ("set_start_point_x", 1), ("set_start_point_y", 2),
+                         ("set_end_point_x", 4), ("set_end_point_y", 6))
+        self.curve_shape(Circle, "circle", ("set_radius", 2), ("set_center_x", 1),
+                         ("set_center_y", 3), ("set_infinite_number_of_segments",))
+        self.curve_shape(Circle, "hexagon", ("set_radius", 2), ("set_center_x", 1),
+                         ("set_center_y", 3), ("set_number_of_segments", 6))
+        self.curve_shape(Ellipse, "ellipse", ("set_x_radius", 3), ("set_y_radius", 1),
+                         ("set_center_x", 1), ("set_center_y", 3), ("set_number_of_segments", 0))
+        self.curve_shape(Rectangle, "rectangle", ("set_x_range", 1, 3), ("set_y_range", -1, 4))
+        self.curve_shape(Polygon, "polygon", ("set_first_point", (0, 0)), ("add_line_to", (3, 0)),
+                         ("add_line_relative", (0, 4)), ("add_line_to", (0, 0)))
+        self.curve_shape(Polygon3D, "polygon3d", ("add_point", (0, 0, 0)), ("add_point", (1, 2, 2)),
+                         ("add_point", (1, 2, 7)))
+        self.curve_shape(Spline, "spline", ("set_first_point", (0, 0)), ("add_point", (1, 1)),
+                         ("add_point_relative", (1, -1)))
+        h = (3 - 1) ** 2 / (3 + 1) ** 2
+        ellipse = pi * 4 * (1 + 3 * h / (10 + sqrt(4 - 3 * h)))
+        closed = {"circle", "hexagon", "ellipse", "rectangle", "polygon"}
+        lengths = {"line": 5, "circle": 4 * pi, "hexagon": 12, "ellipse": ellipse, "rectangle": 14,
+                   "polygon": 12, "polygon3d": 8,
+                   "spline": sqrt(2) + asinh(1)}  # The parabola attracted by the middle point
+        for rebuilt in (False, True):
+            if rebuilt:
+                self.project.get_modeler().full_history_rebuild()
+            for name, length in lengths.items():
+                with self.subTest(name=name, rebuilt=rebuilt):
+                    item = f"curves:{name}"
+                    self.assertAlmostEqual(curve.get_length(item) / length, 1, 3)
+                    self.assertEqual(curve.is_closed(item), name in closed)
+        if "2024" in self.interface.get_version():
+            return
+        self.assertTrue(curve.is_curve("curves"))
+        self.assertFalse(curve.is_curve("nothing"))
+        curve.new_curve("empty")
+        self.assertEqual(set(curve.get_all_curve_names()), {"curves", "empty"})
+        items = curve.get_all_curve_item_names("curves")
+        self.assertEqual({item.split(":")[-1] for item in items}, set(lengths))
+        self.assertEqual(curve.get_all_curve_item_names("empty"), [])
+        for position, point in ((0, (1, 2, 0)), (0.5, (2.5, 4, 0)), (1, (4, 6, 0))):
+            self.assertCoordinates(curve.sample_coordinates("curves:line", position), point)
+
+    def test_curve_corners_and_intersections(self):
+        from math import pi, sqrt
+        from py4cst.cst.wrappers import (
+            BlendCurve, ChamferCurve, Curve, ExtrudeCurve, Line, Rectangle, TrimCurves)
+        curve, volumes = Curve(self.project), {}
+
+        def rectangle(folder, name, x, y):
+            shape = Rectangle(self.project)
+            shape.reset()
+            shape.set_name(name)
+            shape.set_curve(folder)
+            shape.set_x_range(*x)
+            shape.set_y_range(*y)
+            shape.create()
+
+        def extrude(folder, area):
+            shape = ExtrudeCurve(self.project)
+            shape.reset()
+            shape.set_name(folder)
+            shape.set_component("shapes")
+            shape.set_material("PEC")
+            shape.set_curve(f"{folder}:outline")
+            shape.set_thickness(2)
+            shape.create()
+            volumes[folder] = 2 * area
+
+        for cls, setter, folder, length, area in (
+                (BlendCurve, "set_radius", "blended", pi, 48 - (4 - pi)),
+                (ChamferCurve, "set_width", "chamfered", 2 * sqrt(2), 48 - 2)):
+            curve.new_curve(folder)
+            rectangle(folder, "outline", (0, 8), (0, 6))
+            corner = cls(self.project)
+            corner.reset()
+            corner.set_name("corner")
+            corner.set_curve(folder)
+            corner.set_curve_item1("outline")
+            corner.set_curve_item2("outline")
+            getattr(corner, setter)(2)
+            corner.set_edge_id1(2)
+            corner.set_edge_id2(3)
+            corner.set_vertex_id1(3)
+            corner.set_vertex_id2(3)
+            corner.create()
+            self.assertAlmostEqual(curve.get_length(f"{folder}:corner"), length, 6)
+            self.assertAlmostEqual(curve.get_length(f"{folder}:outline"), 24, 6)
+            extrude(folder, area)
+
+        # Corners change the numbers of a rectangle, but not those of separate lines
+        curve.new_curve("lines")
+        points = ((0, 0), (8, 0), (8, 6), (0, 6), (0, 0))
+        for i, (start, end) in enumerate(zip(points, points[1:]), 1):
+            line = Line(self.project)
+            line.reset()
+            line.set_name("outline" if i == 1 else f"line{i}")
+            line.set_curve("lines")
+            line.set_start_point_x(start[0])
+            line.set_start_point_y(start[1])
+            line.set_end_point_x(end[0])
+            line.set_end_point_y(end[1])
+            line.create()
+        names = ["outline", "line2", "line3", "line4", "outline"]
+        for i, (first, second) in enumerate(zip(names, names[1:]), 1):
+            corner = BlendCurve(self.project)
+            corner.reset()
+            corner.set_name(f"corner{i}")
+            corner.set_curve("lines")
+            corner.set_curve_item1(first)
+            corner.set_curve_item2(second)
+            corner.set_radius(1)
+            corner.set_edge_id1(1)
+            corner.set_edge_id2(1)
+            corner.set_vertex_id1(2)
+            corner.set_vertex_id2(1)
+            corner.create()
+        extrude("lines", 48 - (4 - pi))
+
+        # Unite the outlines of two overlapping rectangles
+        curve.new_curve("united")
+        rectangle("united", "outline", (0, 8), (0, 6))
+        rectangle("united", "arm", (5, 12), (2, 4))
+        trim = TrimCurves(self.project)
+        trim.reset()
+        trim.set_curve("united")
+        trim.set_curve_item1("outline")
+        trim.set_curve_item2("arm")
+        trim.set_edges_to_delete1([5])
+        trim.set_edges_to_delete2([1, 4, 6])
+        trim.trim()
+        self.assertAlmostEqual(curve.get_length("united:outline"), 26, 6)
+        self.assertAlmostEqual(curve.get_length("united:arm"), 10, 6)
+        extrude("united", 48 + 4 * 2)
+        for rebuilt in (False, True):
+            if rebuilt:
+                self.project.get_modeler().full_history_rebuild()
+            for name, volume in volumes.items():
+                with self.subTest(name=name, rebuilt=rebuilt):
+                    self.assertAlmostEqual(self.solid.get_volume(f"shapes:{name}"), volume, 4)
+
+    def test_curves_become_solids(self):
+        from math import radians, sqrt, tan
+        from py4cst.cst.wrappers import (
+            CoverCurve, Curve, ExtrudeCurve, Polygon3D, Rectangle, SweepCurve)
+        curve = Curve(self.project)
+        curve.new_curve("curves")
+        volumes, areas = {}, {}
+
+        def tapered(height, angle_deg):
+            slope = tan(radians(angle_deg))
+            return 6 * height + 5 * height ** 2 * slope + 4 / 3 * height ** 3 * slope ** 2
+
+        def convert(cls, name, *settings, volume=None, area=None, path=None, keep=False):
+            # Touching curves would be used together, so every solid gets its own place
+            x = 20 * len(areas)
+            self.curve_shape(Rectangle, f"r{name}", ("set_x_range", x, x + 2), ("set_y_range", 0, 3))
+            shape = cls(self.project)
+            shape.reset()
+            shape.set_name(name)
+            shape.set_component("shapes")
+            shape.set_material("PEC")
+            shape.set_curve(f"curves:r{name}")
+            items = {f"curves:r{name}": 10}
+            if path is not None:
+                self.curve_shape(Polygon3D, f"p{name}", ("add_point", (x, 0, 0)),
+                                 ("add_point", (x + path[0], *path[1:])))
+                shape.set_path(f"curves:p{name}")
+                items[f"curves:p{name}"] = sqrt(sum(value ** 2 for value in path))
+            for method, *args in settings:
+                getattr(shape, method)(*args)
+            shape.create()
+            volumes[name], areas[name] = volume, area
+            for item, length in items.items():
+                if keep:
+                    self.assertAlmostEqual(curve.get_length(item), length, 6, item)
+                    curve.delete_curve_item(*item.split(":"))
+                else:
+                    with self.assertRaises(RuntimeError, msg=item):
+                        curve.get_length(item)
+
+        convert(ExtrudeCurve, "plain", ("set_thickness", 4), volume=24, area=52)
+        convert(ExtrudeCurve, "down", ("set_thickness", -4), volume=24, area=52)
+        convert(ExtrudeCurve, "narrow", ("set_thickness", 4), ("set_taper_angle_deg", -5),
+                volume=tapered(4, -5))
+        convert(ExtrudeCurve, "wide", ("set_thickness", 4), ("set_taper_angle_deg", 5),
+                volume=tapered(4, 5))
+        convert(ExtrudeCurve, "twisted", ("set_thickness", 4), ("set_twist_angle_deg", 30), volume=24)
+        convert(ExtrudeCurve, "extruded_copy", ("set_thickness", 4), ("set_delete_profile", False),
+                volume=24, area=52, keep=True)
+        convert(CoverCurve, "sheet", volume=0, area=6 * 2)  # CST counts both sides
+        convert(CoverCurve, "sheet_copy", ("set_delete_curve", False), volume=0, area=12, keep=True)
+        up, tilted = (0, 0, 5), (0, 5, 5)
+        convert(SweepCurve, "swept", path=up, volume=30, area=62)
+        convert(SweepCurve, "swept_copy", ("set_delete_profile", False), ("set_delete_path", False),
+                path=up, volume=30, area=62, keep=True)
+        convert(SweepCurve, "swept_narrow", ("set_taper_angle_deg", -5), path=up,
+                volume=tapered(5, -5))
+        convert(SweepCurve, "swept_twisted", ("set_twist_angle_deg", 30), path=up, volume=30)
+        convert(SweepCurve, "swept_perpendicular", ("set_project_profile_to_path", True), path=tilted,
+                volume=30 * sqrt(2))
+        convert(SweepCurve, "swept_cut", path=tilted, volume=25.5)
+        convert(SweepCurve, "swept_full_length", ("set_cut_end_off", False), path=tilted, volume=30)
+        for rebuilt in (False, True):
+            if rebuilt:
+                self.project.get_modeler().full_history_rebuild()
+            for name, volume in volumes.items():
+                with self.subTest(name=name, rebuilt=rebuilt):
+                    solid = f"shapes:{name}"
+                    self.assertAlmostEqual(self.solid.get_volume(solid), volume, 4)
+                    self.assertEqual(self.solid.is_solid_shape(solid), volume > 0)
+                    if areas[name] is not None:
+                        self.assertAlmostEqual(self.solid.get_area(solid), areas[name], 4)
+            z_min, z_max = self.solid.get_loose_bounding_box_of_shape("shapes:down")[4:]
+            self.assertLess(z_min, -3.99)
+            self.assertLess(z_max, 1)
+
+    def test_picks_find_the_right_points(self):
+        import tempfile
+        from py4cst.cst.wrappers import Circle, Curve, Cylinder, Line, Pick, Sphere, Wire
+        self.brick("a", 0, 2)
+        cylinder = Cylinder(self.project)
+        cylinder.reset()
+        cylinder.set_name("rod")
+        cylinder.set_component("cell")
+        cylinder.set_material("PEC")
+        cylinder.set_axis(Cylinder.Axis.Z)
+        cylinder.set_outer_radius(2)
+        cylinder.set_inner_radius(0)
+        cylinder.set_x_center(10)
+        cylinder.set_y_center(0)
+        cylinder.set_z_range(0, 5)
+        cylinder.create()
+        sphere = Sphere(self.project)
+        sphere.reset()
+        sphere.set_name("ball")
+        sphere.set_component("cell")
+        sphere.set_material("PEC")
+        sphere.set_axis(Sphere.Axis.Z)
+        sphere.set_center_radius(1)
+        sphere.set_top_radius(0)
+        sphere.set_bottom_radius(0)
+        sphere.set_center((20, 0, 0))
+        sphere.create()
+        Curve(self.project).new_curve("curves")
+        self.curve_shape(Line, "line", ("set_end_point_x", 0), ("set_end_point_y", -8))
+        self.curve_shape(Circle, "circle", ("set_radius", 3), ("set_center_x", 30))
+        wire = Wire(self.project)
+        wire.reset()
+        wire.set_name("wire")
+        wire.set_folder_name("")
+        wire.set_type(Wire.Type.CURVE_WIRE)
+        wire.set_curve_name("curves:line")
+        wire.set_radius(0.1)
+        wire.set_material("PEC")
+        wire.create()
+        self.curve_shape(Line, "line", ("set_start_point_y", -10), ("set_end_point_y", -18))
+
+        pick = Pick(self.project)
+
+        def distance(point, center):
+            return sum((p - c) ** 2 for p, c in zip(point, center)) ** 0.5
+
+        def picked(method, *args):
+            pick.clear_all_picks()
+            getattr(pick, method)(*args)
+            self.assertEqual(pick.get_number_of_picked_points(), 1, method)
+            return pick.get_picked_point_coordinates_by_index(0)
+
+        a, rod, ball = "cell:a", "cell:rod", "cell:ball"
+        line, circle = "curves:line", "curves:circle"
+        vertex = pick.get_vertex_id_from_point(a, (2, 0, 0))
+        edge = pick.get_edge_id_from_point(a, (1, 0, 0))
+        face = pick.get_face_id_from_point(a, (1, 0.5, 0))
+        rod_top = pick.get_face_id_from_point(rod, (10.5, 0.2, 5))
+        rod_edge = pick.get_edge_id_from_point(rod, (12, 0, 5))
+        ball_face = pick.get_face_id_from_point(ball, (21, 0, 0))
+        for method, args, point in (
+                ("pick_endpoint_from_point", (a, (2, 0, 0)), (2, 0, 0)),
+                ("pick_endpoint_from_id", (a, vertex), (2, 0, 0)),
+                ("pick_midpoint_from_point", (a, (1, 0, 0)), (1, 0, 0)),
+                ("pick_midpoint_from_id", (a, edge), (1, 0, 0)),
+                ("pick_centerpoint_from_point", (a, (1, 0.5, 0)), (1, 0.5, 0)),
+                ("pick_centerpoint_from_id", (a, face), (1, 0.5, 0)),
+                ("pick_circlecenter_from_point", (rod, (12, 0, 5)), (10, 0, 5)),
+                ("pick_circlecenter_from_id", (rod, rod_edge), (10, 0, 5)),
+                ("pick_curve_endpoint_from_point", (line, (0, -18, 0)), (0, -18, 0)),
+                ("pick_curve_midpoint_from_point", (line, (0, -14, 0)), (0, -14, 0)),
+                ("pick_curve_midpoint_from_id", (line, 1), (0, -14, 0)),
+                ("pick_curve_circlecenter_from_point", (circle, (33, 0, 0)), (30, 0, 0)),
+                ("pick_curve_circlecenter_from_id", (circle, 1), (30, 0, 0)),
+                ("pick_wire_endpoint_from_point", ("wire", (0, -8, 0)), (0, -8, 0))):
+            with self.subTest(method=method):
+                self.assertCoordinates(picked(method, *args), point, method)
+        for method, args, center, radius in (
+                ("pick_circlepoint_from_point", (rod, (12, 0, 5)), (10, 0, 5), 2),
+                ("pick_circlepoint_from_id", (rod, rod_edge), (10, 0, 5), 2),
+                *(("pick_extra_circlepoint_from_id", (rod, rod_edge, rod_top, index), (10, 0, 5), 2)
+                  for index in range(3)),
+                *(("pick_extra_spherepoint_from_id", (ball, ball_face, index), (20, 0, 0), 1)
+                  for index in range(6)),
+                *(("pick_curve_circlepoint_from_id", (circle, 1, index), (30, 0, 0), 3)
+                  for index in range(4)),
+                ("pick_curve_circlepoint_from_point", (circle, (33, 0, 0), 1), (30, 0, 0), 3)):
+            with self.subTest(method=method, args=args):
+                self.assertAlmostEqual(distance(picked(method, *args), center), radius, 4)
+        for method, name, ids, ends in (
+                ("pick_curve_endpoint_from_id", line, (1, 2), {-10, -18}),
+                ("pick_wire_endpoint_from_id", "wire", (0, 1), {0, -8})):
+            with self.subTest(method=method):
+                self.assertEqual({round(picked(method, name, i)[1], 4) + 0.0 for i in ids}, ends)
+
+        pick.clear_all_picks()
+        pick.pick_edge_from_id(a, edge, vertex)
+        self.assertEqual(tuple(pick.get_picked_edge_by_index(0)), (a, edge, vertex))
+        pick.pick_face_from_id(a, face)
+        self.assertEqual(tuple(pick.get_picked_face_by_index(0)), (a, face))
+        self.assertAlmostEqual(pick.get_picked_face_area_by_index(0), 2)
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "triangles.txt")
+            pick.export_face_triangles(path, 1.0, 0.1)
+            self.assertGreater(os.path.getsize(path), 0)
+        if "2024" not in self.interface.get_version():
+            pick.clear_all_picks()
+            pick.pick_all_edges(a)
+            self.assertEqual(pick.get_number_of_picked_edges(), 12)
+
     def test_all_shapes_have_the_right_size(self):
         from math import pi
         from py4cst.cst.wrappers import (

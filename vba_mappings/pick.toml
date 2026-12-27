@@ -1,5 +1,9 @@
 object = 'Pick'
 
+[[imports]]
+module = 'typing'
+attribute = 'Optional'
+
 [[enums]]
 name = 'PickType'
 values = ['EndPoint']
@@ -231,3 +235,262 @@ return_type = 'int'
 [[methods]]
 name = 'GetNumberOfPickedFaces'
 return_type = 'int'
+
+[[methods]]
+name = 'PickEndpointFromId'
+description = "Picks an end point of an edge."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickEndpointFromPoint'
+description = "Picks an end point of an edge."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickMidpointFromId'
+description = "Picks the middle point of an edge."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickMidpointFromPoint'
+description = "Picks the middle point of an edge."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickCenterpointFromId'
+description = "Picks the center point of a face."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCenterpointFromPoint'
+description = "Picks the center point of a face."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickCirclecenterFromId'
+description = "Picks the center point of a circular face."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCirclecenterFromPoint'
+description = "Picks the center point of a circular face."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickCirclepointFromId'
+description = "Picks the edge point of a circular face."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCirclepointFromPoint'
+description = "Picks the edge point of a circular face."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickExtraCirclepointFromId'
+description = "Picks another edge point of a circular face. The index from 0 to 2 selects its position in steps of 90 degrees."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'edge_id', type = 'int' },
+    { name = 'face_id', type = 'int' },
+    { name = 'index', type = 'int' },
+]
+
+[[methods]]
+name = 'PickExtraSpherepointFromId'
+description = "Picks one of the six points on the longitude and latitude lines of a sphere."
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'face_id', type = 'int' },
+    { name = 'index', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCurveEndpointFromId'
+description = "Picks an end point of a curve item, for example 'curve1:line1'."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCurveEndpointFromPoint'
+description = "Picks an end point of a curve item, for example 'curve1:line1'."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickCurveMidpointFromId'
+description = "Picks the middle point of a segment of a curve item, for example 'curve1:line1'."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCurveMidpointFromPoint'
+description = "Picks the middle point of a segment of a curve item, for example 'curve1:line1'."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickCurveCirclecenterFromId'
+description = "Picks the center point of a circular curve item, for example 'curve1:circle1'."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCurveCirclecenterFromPoint'
+description = "Picks the center point of a circular curve item, for example 'curve1:circle1'."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickCurveCirclepointFromId'
+description = "Picks a point on a circular curve item, for example 'curve1:circle1'. The index from 0 to 3 selects its position in steps of 90 degrees."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'id', type = 'int' },
+    { name = 'index', type = 'int' },
+]
+
+[[methods]]
+name = 'PickCurveCirclepointFromPoint'
+description = "Picks a point on a circular curve item, for example 'curve1:circle1'. The index from 0 to 3 selects its position in steps of 90 degrees."
+args = [
+    { name = 'curve_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+    { name = 'index', type = 'int' },
+]
+
+[[methods]]
+name = 'PickWireEndpointFromId'
+description = "Picks an end point of a wire. The id is 0 or 1."
+args = [
+    { name = 'wire_name', type = 'str' },
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'PickWireEndpointFromPoint'
+description = "Picks an end point of a wire."
+args = [
+    { name = 'wire_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'PickAllEdges'
+description = "Picks all edges of a shape. Only available since CST 2027."
+args = [
+    { name = 'shape_name', type = 'str' },
+]
+
+[[methods]]
+name = 'GetVertexIdFromPoint'
+return_type = 'int'
+args = [
+    { name = 'shape_name', type = 'str' },
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'GetPickpointCoordinatesByIndex'
+py_name = 'get_picked_point_coordinates_by_index'
+return_type = { __retval__ = 'Boolean', x = 'Double', y = 'Double', z = 'Double' }
+description = "The first picked point has the index 0."
+args = [
+    { name = 'index', type = 'int' },
+    { name = 'x', type = '__retval__' },
+    { name = 'y', type = '__retval__' },
+    { name = 'z', type = '__retval__' },
+]
+python_return_type = 'Optional[Tuple]'
+map_return_value = 'None if not __retval__[0] else tuple(__retval__[1:])'
+return_value_description = """
+coordinates
+    (x, y, z) *on success* | None
+"""
+
+[[methods]]
+name = 'GetPickedEdgeByIndex'
+return_type = { __retval__ = 'String', edge_id = 'Long', vertex_id = 'Long' }
+description = "Shape name, edge id and vertex id of a picked edge. The first picked edge has the index 0."
+args = [
+    { name = 'index', type = 'int' },
+    { name = 'edge_id', type = '__retval__' },
+    { name = 'vertex_id', type = '__retval__' },
+]
+return_value_description = """
+picked edge
+    (shape_name, edge_id, vertex_id)
+"""
+
+[[methods]]
+name = 'GetPickedFaceByIndex'
+return_type = { __retval__ = 'String', face_id = 'Long' }
+description = "Shape name and face id of a picked face. The first picked face has the index 0."
+args = [
+    { name = 'index', type = 'int' },
+    { name = 'face_id', type = '__retval__' },
+]
+return_value_description = """
+picked face
+    (shape_name, face_id)
+"""
+
+[[methods]]
+name = 'GetPickedFaceAreaByIndex'
+return_type = 'float'
+description = "The first picked face has the index 0."
+args = [
+    { name = 'index', type = 'int' },
+]
+
+[[methods]]
+name = 'ExportFaceTriangles'
+description = "Writes the points and normals of triangles covering the picked faces to a text file."
+args = [
+    { name = 'file_path', type = 'str' },
+    { name = 'max_edge_length', type = 'float' },
+    { name = 'surface_tolerance', type = 'float' },
+]
+record_history = false

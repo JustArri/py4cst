@@ -1,0 +1,35 @@
+object = 'Polygon3D'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'polygon_3d_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Point'
+py_name = 'add_point'
+cache = true
+args = [
+    { name = 'coords', type = 'float', dimension = 3 },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create Polygon3D'

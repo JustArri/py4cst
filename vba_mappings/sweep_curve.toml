@@ -1,0 +1,105 @@
+object = 'SweepCurve'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'name', type = 'str' },
+]
+
+[[methods]]
+name = 'Component'
+py_name = 'set_component'
+cache = true
+args = [
+    { name = 'component_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Material'
+py_name = 'set_material'
+cache = true
+args = [
+    { name = 'mat_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "Curve item to sweep along the path, for example 'curve1:circle1'. It must be closed and planar, touching curve items are used together."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Path'
+py_name = 'set_path'
+cache = true
+description = "Curve item to sweep along, for example 'curve1:line1'. Touching curve items are used together."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Twistangle'
+py_name = 'set_twist_angle_deg'
+cache = true
+args = [
+    { name = 'angle_deg', type = 'float' },
+]
+
+[[methods]]
+name = 'Taperangle'
+py_name = 'set_taper_angle_deg'
+cache = true
+description = "A negative angle makes the shape narrower along the path, a positive one wider."
+args = [
+    { name = 'angle_deg', type = 'float' },
+]
+
+[[methods]]
+name = 'ProjectProfileToPathAdvanced'
+py_name = 'set_project_profile_to_path'
+cache = true
+description = "Turns the curve perpendicular to the path before sweeping. CST does not do so by default."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'CutEndOff'
+py_name = 'set_cut_end_off'
+cache = true
+description = "Matters if the curve is not perpendicular to the path. CST cuts the end by default, False keeps the full length. This setting is missing in the CST help."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'DeleteProfile'
+py_name = 'set_delete_profile'
+cache = true
+description = "CST deletes the curve by default. Set it to False to keep it. This setting is missing in the CST help."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'DeletePath'
+py_name = 'set_delete_path'
+cache = true
+description = "CST deletes the path by default. Set it to False to keep it. This setting is missing in the CST help."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Create'
+cache = true
+flush_cache = 'Create SweepCurve'
