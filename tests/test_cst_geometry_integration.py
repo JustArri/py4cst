@@ -1441,22 +1441,25 @@ if sys.argv[3] == "fail":
                     project.close()
 
     def test_store_closed_project_in_archive(self):
+        import shutil
         import tempfile
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder, "say 1.cst")
-            other = self.interface.new_microwave_studio_project()
-            other.save(str(path))
-            other.close()
-            self.assertTrue(path.with_suffix("").is_dir())
-            size = path.stat().st_size
-            self.project.store_in_archive(str(path))
-            self.assertGreater(path.stat().st_size, size)
-            self.assertTrue(path.with_suffix("").is_dir())
-            self.project.store_in_archive(str(path), delete_project_folder=True)
-            self.assertFalse(path.with_suffix("").exists())
-            reopened = self.interface.open_project(str(path))
-            self.assertEqual(Path(reopened.get_file_name()).name, path.name)
-            reopened.close()
+        folder = tempfile.mkdtemp()
+        # CST can still use the folder for a moment after the project is closed
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = Path(folder, "say 1.cst")
+        other = self.interface.new_microwave_studio_project()
+        other.save(str(path))
+        other.close()
+        self.assertTrue(path.with_suffix("").is_dir())
+        size = path.stat().st_size
+        self.project.store_in_archive(str(path))
+        self.assertGreater(path.stat().st_size, size)
+        self.assertTrue(path.with_suffix("").is_dir())
+        self.project.store_in_archive(str(path), delete_project_folder=True)
+        self.assertFalse(path.with_suffix("").exists())
+        reopened = self.interface.open_project(str(path))
+        self.assertEqual(Path(reopened.get_file_name()).name, path.name)
+        reopened.close()
 
     def test_modeler_gives_no_deprecation_warning(self):
         import warnings
