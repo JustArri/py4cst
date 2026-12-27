@@ -856,6 +856,415 @@ class CSTGeometryTests(unittest.TestCase):
             self.assertLess(z_min, -3.99)
             self.assertLess(z_max, 1)
 
+    def test_helices(self):
+        from math import hypot, pi
+        from py4cst.cst.wrappers import (
+            AnalyticalCurve, Circle, Curve, HelicalCurve, SweepCurve)
+        is_2024 = "2024" in self.interface.get_version()
+        curve = Curve(self.project)
+        for name in ("curves", "profile"):
+            curve.new_curve(name)
+        length = hypot(8, 2 * pi * 2 * 2.5)
+        # Works in every version
+        self.curve_shape(
+            AnalyticalCurve, "law", ("set_law_x", "2*cos(t)"), ("set_law_y", "2*sin(t)"),
+            ("set_law_z", "8*t/(5*pi)"), ("set_parameter_range", 0, 5 * pi))
+        self.assertAlmostEqual(curve.get_length("curves:law"), length, 2)
+        path = "curves:law"
+        if not is_2024:
+            axes = HelicalCurve.Axis
+            for name, axis, height, turns, left, start, end in (
+                    ("x", axes.X, 8, 0.25, False, (1, 4, 3), (9, 2, 5)),
+                    ("y", axes.Y, 8, 0.25, False, (1, 2, 5), (3, 10, 3)),
+                    ("z", axes.Z, 8, 0.25, False, (3, 2, 3), (1, 4, 11)),
+                    ("left", axes.Z, 8, 0.25, True, (3, 2, 3), (1, 0, 11)),
+                    ("down", axes.Z, -8, 0.25, False, (3, 2, 3), (1, 4, -5)),
+                    ("long", axes.Z, 8, 2.5, False, (3, 2, 3), (-1, 2, 11))):
+                settings = [("set_axis", axis), ("set_center_x", 1), ("set_center_y", 2),
+                            ("set_center_z", 3), ("set_height", height), ("set_radius", 2),
+                            ("set_number_of_turns", turns)]
+                if left:
+                    settings.append(("set_counterclockwise", False))
+                self.curve_shape(HelicalCurve, name, *settings)
+                with self.subTest(name=name):
+                    item = f"curves:{name}"
+                    self.assertCoordinates(curve.get_point_coordinates(item, 1), start)
+                    self.assertCoordinates(curve.get_point_coordinates(item, 2), end)
+                    self.assertAlmostEqual(
+                        curve.get_length(item), hypot(8, 2 * pi * 2 * turns), 6)
+                if name != "long":
+                    curve.delete_curve_item("curves", name)
+            self.curve_shape(
+                HelicalCurve, "coil", ("set_axis", axes.Z), ("set_height", 8), ("set_radius", 2),
+                ("set_number_of_turns", 2.5))
+            curve.delete_curve_item("curves", "law")
+            path = "curves:coil"
+        circle = Circle(self.project)
+        circle.reset()
+        circle.set_name("circle")
+        circle.set_curve("profile")
+        circle.set_radius(0.2)
+        circle.set_center_x(2)
+        circle.create()
+        sweep = SweepCurve(self.project)
+        sweep.reset()
+        sweep.set_name("coil")
+        sweep.set_component("shapes")
+        sweep.set_material("PEC")
+        sweep.set_curve("profile:circle")
+        sweep.set_path(path)
+        sweep.set_project_profile_to_path()
+        sweep.create()
+        for rebuilt in (False, True):
+            if rebuilt:
+                self.project.get_modeler().full_history_rebuild()
+            self.assertAlmostEqual(
+                self.solid.get_volume("shapes:coil") / (pi * 0.2 ** 2 * length), 1, 2)
+
+    def test_curves_from_edges(self):
+        from py4cst.cst.wrappers import Curve, EdgeCurve, ExtrudeCurve, Pick
+        curve, pick = Curve(self.project), Pick(self.project)
+        curve.new_curve("curves")
+        self.brick("a", 0, 4)
+        y_min, y_max, _, z_max = self.solid.get_loose_bounding_box_of_shape("cell:a")[2:]
+        depth = y_max - y_min
+        middle, top = (y_min + y_max) / 2, z_max
+        for name, edges, length in (
+                ("one", ((2, y_min, top),), 4),
+                ("two", ((2, y_min, top), (4, middle, top)), 4 + depth),
+                ("loop", ((2, y_min, top), (4, middle, top), (2, y_max, top), (0, middle, top)),
+                 8 + 2 * depth)):
+            for point in edges:
+                pick.pick_edge_from_point("cell:a", point)
+            self.curve_shape(EdgeCurve, name)
+            with self.subTest(name=name):
+                self.assertAlmostEqual(curve.get_length(f"curves:{name}"), length, 6)
+                self.assertEqual(pick.get_number_of_picked_edges(), 0)
+            if name != "loop":
+                curve.delete_curve_item("curves", name)
+        with self.assertRaises(RuntimeError):
+            self.curve_shape(EdgeCurve, "nothing_picked")
+        volume = self.solid.get_volume("cell:a")
+        extrude = ExtrudeCurve(self.project)
+        extrude.reset()
+        extrude.set_name("b")
+        extrude.set_component("shapes")
+        extrude.set_material("PEC")
+        extrude.set_curve("curves:loop")
+        extrude.set_thickness(3)
+        extrude.create()
+        self.project.get_modeler().full_history_rebuild()
+        self.assertAlmostEqual(self.solid.get_volume("cell:a"), volume, 6)
+        self.assertAlmostEqual(self.solid.get_volume("shapes:b"), 4 * depth * 3, 6)
+
+    def test_lofts_between_curves(self):
+        from math import hypot, pi
+        from py4cst.cst.wrappers import WCS, Circle, Curve, LoftCurves, Polygon3D, Rectangle
+        curve, wcs = Curve(self.project), WCS(self.project)
+        sizes = {}
+
+        def loft(name, shapes, *settings, volume=None, area=None, path=False, keep=False):
+            items = []
+            wcs.set_mode(WCS.Mode.LOCAL)
+            for index, (cls, size) in enumerate(zip(shapes, (2, 1))):
+                curve.new_curve(f"{name}{index}")
+                wcs.set_origin((0, 0, 4 * index))
+                shape = cls(self.project)
+                shape.reset()
+                shape.set_name("shape")
+                shape.set_curve(f"{name}{index}")
+                if cls is Circle:
+                    shape.set_radius(size)
+                else:
+                    shape.set_x_range(-size, size)
+                    shape.set_y_range(-size, size)
+                shape.create()
+                items.append(f"{name}{index}:shape")
+            wcs.set_origin((0, 0, 0))
+            wcs.set_mode(WCS.Mode.GLOBAL)
+            solid = LoftCurves(self.project)
+            solid.reset()
+            solid.set_name(name)
+            solid.set_component("shapes")
+            solid.set_material("PEC")
+            for item in items:
+                solid.add_curve(item)
+            if path:
+                curve.new_curve(f"{name}p")
+                line = Polygon3D(self.project)
+                line.reset()
+                line.set_name("shape")
+                line.set_curve(f"{name}p")
+                line.add_point((0, 0, 0))
+                line.add_point((0, 0, 4))
+                line.create()
+                items.append(f"{name}p:shape")
+                solid.set_path(items[-1])
+            for method, *args in settings:
+                getattr(solid, method)(*args)
+            solid.create()
+            sizes[name] = volume, area
+            for item in items:
+                if keep:
+                    self.assertGreater(curve.get_length(item), 0, item)
+                else:
+                    with self.assertRaises(RuntimeError, msg=item):
+                        curve.get_length(item)
+
+        side = pi * 3 * hypot(1, 4)
+        round_shapes, square_shapes = (Circle, Circle), (Rectangle, Rectangle)
+        loft("cone", round_shapes, ("set_solid",), ("set_minimize_twist",),
+             volume=pi * 4 * 7 / 3, area=side + 5 * pi)
+        loft("surface", round_shapes, volume=0, area=2 * side)  # CST counts both sides
+        loft("cone_copy", round_shapes, ("set_solid",), ("set_delete_curves", False),
+             volume=pi * 4 * 7 / 3, area=side + 5 * pi, keep=True)
+        loft("pyramid", square_shapes, ("set_solid",), volume=4 * (16 + 4 + 8) / 3)
+        loft("guided", round_shapes, ("set_solid",), ("set_minimize_twist",), path=True)
+        loft("mixed", (Rectangle, Circle), ("set_solid",), ("set_minimize_twist",))
+        for rebuilt in (False, True):
+            if rebuilt:
+                self.project.get_modeler().full_history_rebuild()
+            for name, (volume, area) in sizes.items():
+                with self.subTest(name=name, rebuilt=rebuilt):
+                    solid = f"shapes:{name}"
+                    if volume is None:
+                        # The path and the mixed shapes have no simple formula
+                        self.assertTrue(28 < self.solid.get_volume(solid) < 38)
+                    else:
+                        self.assertAlmostEqual(self.solid.get_volume(solid), volume, 3)
+                    if area is not None:
+                        self.assertAlmostEqual(self.solid.get_area(solid), area, 3)
+                    self.assertEqual(self.solid.is_solid_shape(solid), name != "surface")
+
+    def test_shapes_from_faces_and_kept_trace_curve(self):
+        from py4cst.cst.wrappers import Curve, Line, Pick, TraceFromCurve, Wire
+        solid, pick, curve = self.solid, Pick(self.project), Curve(self.project)
+        self.brick("a", 0, 2)
+        self.brick("b", 1, 3)
+        self.brick("c", 3, 4)
+        box = solid.get_loose_bounding_box_of_shape("cell:a")
+        face = (box[3] - box[2]) * (box[5] - box[4])
+        volume = solid.get_volume("cell:a")
+        pick.pick_face_from_point("cell:a", (0, (box[2] + box[3]) / 2, (box[4] + box[5]) / 2))
+        solid.create_shape_from_faces("sheet", "cell", "PEC")
+        self.assertEqual(pick.get_number_of_picked_faces(), 0)
+        curve.new_curve("curves")
+        for name, keep in (("removed", False), ("kept", True)):
+            self.curve_shape(Line, name, ("set_start_point_x", 10), ("set_end_point_x", 15))
+            trace = TraceFromCurve(self.project)
+            trace.reset()
+            trace.set_name(name)
+            trace.set_component("cell")
+            trace.set_material("PEC")
+            trace.set_curve(f"curves:{name}")
+            trace.set_thickness(0.1)
+            trace.set_width(1)
+            trace.set_start_round(False)
+            trace.set_end_round(False)
+            if keep:
+                trace.set_delete_curve(False)
+            trace.create()
+            self.assertAlmostEqual(solid.get_volume(f"cell:{name}"), 0.5, 6)
+            if keep:
+                self.assertAlmostEqual(curve.get_length(f"curves:{name}"), 5, 6)
+            else:
+                with self.assertRaises(RuntimeError):
+                    curve.get_length(f"curves:{name}")
+        self.project.get_modeler().full_history_rebuild()
+        self.assertAlmostEqual(solid.get_area("cell:sheet"), 2 * face, 6)
+        self.assertEqual(solid.get_volume("cell:sheet"), 0)
+        self.assertAlmostEqual(solid.get_volume("cell:a"), volume, 6)
+        if "2024" in self.interface.get_version():
+            return
+        self.assertFalse(Wire(self.project).does_exist("missing"))
+        self.assertTrue(solid.do_these_geometrically_intersect("cell:a", "cell:b"))
+        self.assertFalse(solid.do_these_geometrically_intersect("cell:b", "cell:c"))
+        self.assertFalse(solid.do_these_geometrically_intersect("cell:a", "cell:c"))
+        solid.merge_solids_with_same_material_name("cell")
+        for rebuilt in (False, True):
+            if rebuilt:
+                self.project.get_modeler().full_history_rebuild()
+            self.assertEqual(solid.get_number_of_shapes(), 1)
+
+    def test_step_export_and_import(self):
+        import shutil
+        import tempfile
+        from py4cst.cst.wrappers import STEP, WCS, Units
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+
+        def file(name):
+            return str(Path(folder, f"{name}.stp"))
+
+        def export(name, *settings, write=("write_all",)):
+            step = STEP(self.project)
+            step.reset()
+            step.set_file_name(file(name))
+            for method, *args in settings:
+                getattr(step, method)(*args)
+            getattr(step, write[0])(*write[1:])
+            self.assertGreater(Path(file(name)).stat().st_size, 1000)
+
+        def read(name, *settings, unit="mm", origin=None, rebuild=False):
+            """Returns the solids of a new project with their range along x."""
+            self.project.close()
+            self.setUp()
+            Units(self.project).set_geometry_unit(unit)
+            if origin is not None:
+                wcs = WCS(self.project)
+                wcs.set_mode(WCS.Mode.LOCAL)
+                wcs.set_origin(origin)
+            step = STEP(self.project)
+            step.reset()
+            step.set_file_name(file(name))
+            for method, *args in settings:
+                getattr(step, method)(*args)
+            step.read()
+            if rebuild:
+                self.project.get_modeler().full_history_rebuild()
+            names = [self.solid.get_name_of_shape_from_index(index)
+                     for index in range(self.solid.get_number_of_shapes())]
+            return {name: tuple(
+                round(value, 4) for value in self.solid.get_loose_bounding_box_of_shape(name)[:2])
+                for name in names}
+
+        Units(self.project).set_geometry_unit("cm")
+        self.brick("a", 0, 2)
+        self.brick("b", 5, 6, "Vacuum")
+        names = ("set_export_attributes",)
+        export("all", names)
+        export("plain")
+        export("one", names, write=("write", "cell:b"))
+        self.project.select_tree_item("Components\\cell\\a")
+        export("selected", names, write=("write_selected_solids",))
+        wcs = WCS(self.project)
+        wcs.set_mode(WCS.Mode.LOCAL)
+        wcs.set_origin((100, 0, 0))
+        export("moved", names, ("set_export_from_active_coordinate_system",))
+
+        self.project.get_modeler().full_history_rebuild()
+        self.assertEqual(self.solid.get_number_of_shapes(), 2)
+        with_names = ("set_import_attributes",)
+        scaled = ("set_version",), ("set_scale_to_unit",)
+        self.assertEqual(read("all", with_names, *scaled, rebuild=True),
+                         {"cell:a": (0, 20), "cell:b": (50, 60)})
+        self.assertEqual(self.solid.get_material_name_for_shape("cell:b"), "Vacuum")
+        self.assertEqual(read("all", with_names, *scaled, unit="cm"),
+                         {"cell:a": (0, 2), "cell:b": (5, 6)})
+        # CST ignores the unit without the version
+        self.assertEqual(read("all", with_names, ("set_scale_to_unit",)),
+                         {"cell:a": (0, 2), "cell:b": (5, 6)})
+        self.assertEqual(sorted(read("plain", ("set_healing",)).values()), [(0, 2), (5, 6)])
+        self.assertEqual(read("one", with_names), {"cell:b": (5, 6)})
+        self.assertEqual(read("selected", with_names), {"cell:a": (0, 2)})
+        self.assertEqual(read("moved", with_names), {"cell:a": (-100, -98), "cell:b": (-95, -94)})
+        self.assertEqual(
+            read("all", with_names, ("set_import_to_active_coordinate_system",),
+                 origin=(10, 0, 0), rebuild=True), {"cell:a": (10, 12), "cell:b": (15, 16)})
+        step = STEP(self.project)
+        step.reset()
+        step.set_file_name(file("all"))
+        step.set_id(1)
+        step.read()
+        self.assertEqual(self.solid.get_number_of_shapes(), 4)
+        if "2024" not in self.interface.get_version():
+            self.assertEqual(step.get_id(file("all")), 2)
+            self.assertEqual(step.get_id(file("one")), 1)
+
+    def test_touchstone_export(self):
+        import shutil
+        import tempfile
+        from cmath import exp, pi
+        from py4cst.cst import Results
+        from py4cst.cst.wrappers import DiscretePort, Solver, Touchstone, Units
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
+        path = str(Path(folder, "p.cst"))
+        Units(self.project).set_geometry_unit("mm")
+        Units(self.project).set_frequency_unit("GHz")
+        self.project.set_solver_type("HF Time Domain")
+        solver = Solver(self.project)
+        solver.set_frequency_range(1, 10)
+        solver.set_number_of_frequency_samples(10)
+        for number, x in ((1, 0), (2, 2)):
+            port = DiscretePort(self.project)
+            port.reset()
+            port.set_number(number)
+            port.set_type("SParameter")
+            port.set_impedance(50)
+            port.set_point1((x, 0, 0))
+            port.set_point2((x, 0, 8))
+            port.create()
+        self.project.save(path)
+        self.assertIs(solver.start(), True)
+        self.project.save(path)
+        results = Results(path, allow_interactive=True).get_3d()
+        # Two-port files list S11, S21, S12, S22
+        expected = [results.get_result_item(f"1D Results\\S-Parameters\\S{name}").get_y_data()
+                    for name in ("1,1", "2,1", "1,2", "2,2")]
+
+        def export(name, *settings):
+            touchstone = Touchstone(self.project)
+            touchstone.reset()
+            touchstone.set_file_name(str(Path(folder, name)))
+            for method, *args in settings:
+                getattr(touchstone, method)(*args)
+            touchstone.write()
+            lines = Path(touchstone.get_file_name()).read_text().splitlines()
+            header = next(line for line in lines if line.startswith("#")).split()
+            rows = [[float(value) for value in line.split()] for line in lines
+                    if line.strip() and line.split()[0][0].isdigit()]
+            return Path(touchstone.get_file_name()).suffix, header, rows, lines
+
+        def pairs(row):
+            return list(zip(row[1::2], row[2::2]))
+
+        def polar(row):
+            return [size * exp(1j * pi * angle / 180) for size, angle in pairs(row)]
+
+        def assertClose(actual, wanted, places=4):
+            for value, target in zip(actual, wanted):
+                self.assertAlmostEqual(abs(value - target), 0, places)
+
+        formats = Touchstone.Format
+        suffix, header, rows, _ = export("default")
+        self.assertEqual((suffix, header), (".s2p", ["#", "GHz", "S", "MA", "R", "50"]))
+        self.assertEqual([row[0] for row in rows], list(range(1, 11)))
+        for index, row in enumerate(rows):
+            self.assertEqual(len(row), 9)
+            assertClose(polar(row), [values[index] for values in expected])
+        header, rows = export("real", ("set_format", formats.REAL_IMAGINARY))[1:3]
+        self.assertEqual(header[3], "RI")
+        assertClose([complex(*pair) for pair in pairs(rows[-1])], [values[-1] for values in expected])
+        header, rows = export("db", ("set_format", formats.DB_PHASE))[1:3]
+        self.assertEqual(header[3], "DB")
+        assertClose([10 ** (size / 20) for size, _ in pairs(rows[-1])],
+                    [abs(values[-1]) for values in expected])
+        s11, s21, s12, s22 = (values[-1] for values in expected)
+        scale = 50 / ((1 - s11) * (1 - s22) - s12 * s21)
+        impedances = [scale * ((1 + s11) * (1 - s22) + s12 * s21), scale * 2 * s21,
+                      scale * 2 * s12, scale * ((1 - s11) * (1 + s22) + s12 * s21)]
+        header, rows = export("other", ("set_impedance", 75))[1:3]
+        self.assertEqual(header[-1], "75")
+        z11, z21, z12, z22 = impedances
+        s11_75 = ((z11 - 75) * (z22 + 75) - z12 * z21) / ((z11 + 75) * (z22 + 75) - z12 * z21)
+        assertClose(polar(rows[-1])[:1], [s11_75], 3)
+        header, rows = export("as_is", ("set_impedance", 75), ("set_renormalize", False))[1:3]
+        self.assertEqual(header[-1], "75")
+        assertClose(polar(rows[-1]), [values[-1] for values in expected])
+        for export_type, suffix in ((Touchstone.ExportType.Z, ".z2p"), (Touchstone.ExportType.Y, ".y2p")):
+            result = export("matrix", ("set_export_type", export_type))
+            self.assertEqual((result[0], result[1][2]), (suffix, export_type.value))
+        rows = export("samples", ("set_number_of_samples", 4))[2]
+        self.assertEqual([row[0] for row in rows], [1, 4, 7, 10])
+        rows = export(
+            "range", ("set_frequency_range", Touchstone.FrequencyRange.LIMITED), ("set_f_min", 2),
+            ("set_f_max", 5), ("set_number_of_samples", 4))[2]
+        self.assertEqual([row[0] for row in rows], [2, 3, 4, 5])
+        lines = export("new", ("set_file_version", Touchstone.FileVersion.TOUCHSTONE_2))[3]
+        self.assertTrue(any(line.startswith("[Version] 2.0") for line in lines), lines[:12])
+        self.project.get_modeler().full_history_rebuild()
+
     def test_picks_find_the_right_points(self):
         import tempfile
         from py4cst.cst.wrappers import Circle, Curve, Cylinder, Line, Pick, Sphere, Wire

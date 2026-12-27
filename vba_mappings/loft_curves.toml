@@ -1,0 +1,79 @@
+object = 'LoftCurves'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'name', type = 'str' },
+]
+
+[[methods]]
+name = 'Component'
+py_name = 'set_component'
+cache = true
+args = [
+    { name = 'component_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Material'
+py_name = 'set_material'
+cache = true
+args = [
+    { name = 'mat_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Solid'
+py_name = 'set_solid'
+cache = true
+description = "CST creates only the surface between the curves by default. True also closes both ends and creates a solid."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'MinimizeTwist'
+py_name = 'set_minimize_twist'
+cache = true
+description = "Lets CST turn the curves against each other, so that the shape is not twisted. Needed to connect circles with rectangles, otherwise CST may report a self intersecting surface. CST does not do so by default."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Path'
+py_name = 'set_path'
+cache = true
+description = "Curve item that guides the shape from the first to the last curve, for example 'curve1:line1'. It is optional."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'AddCurve'
+py_name = 'add_curve'
+cache = true
+description = "Adds a closed curve item, for example 'curve1:circle1'. Add at least two in the order in which they are connected. Each one must belong to another curve."
+args = [
+    { name = 'item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'DeleteCurves'
+py_name = 'set_delete_curves'
+cache = true
+description = "CST deletes the curves and the path by default. Set it to False to keep them. This setting is missing in the CST help."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Create'
+flush_cache = 'Create LoftCurves'
+cache = true

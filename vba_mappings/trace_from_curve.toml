@@ -85,6 +85,15 @@ args = [
 ]
 
 [[methods]]
+name = 'DeleteCurve'
+py_name = 'set_delete_curve'
+cache = true
+description = "CST deletes the curve by default. Set it to False to keep it."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
 name = 'Create'
 cache = true
 flush_cache = 'Create TraceFromCurve'

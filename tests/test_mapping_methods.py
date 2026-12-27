@@ -350,6 +350,29 @@ class MappingMethodTests(unittest.TestCase):
                     curve = generated_class("curve")(QueryProvider(text))
                     self.assertEqual(getattr(curve, method)(), names)
 
+    def test_step_and_touchstone_exports_stay_out_of_the_history(self):
+        cls, p = generated_class("step"), QueryProvider()
+        step = cls(p)
+        step.reset()
+        step.set_file_name("a.stp")
+        step.write("c:s")
+        # The settings are recorded, the export itself is only executed
+        self.assertEqual(p.events, [
+            ("history", "Export STEP:0",
+             f'STEP.Reset(){os.linesep}STEP.FileName("a.stp"){os.linesep}'),
+            ("direct", "STEP", "Write", ("c:s",))])
+        cls, p = generated_class("touchstone"), QueryProvider()
+        touchstone = cls(p)
+        touchstone.reset()
+        touchstone.set_format(cls.Format.REAL_IMAGINARY)
+        touchstone.set_file_version(cls.FileVersion.TOUCHSTONE_2)
+        touchstone.write()
+        self.assertEqual(p.events, [
+            ("direct", "TOUCHSTONE", "Reset", ()),
+            ("direct", "TOUCHSTONE", "Format", ("RI",)),
+            ("direct", "TOUCHSTONE", "ExportFileVersion", ("TS_2.0",)),
+            ("direct", "TOUCHSTONE", "Write", ())])
+
     def test_missing_shapes_and_picks_have_no_coordinates(self):
         for wrapper, method, args, size in (
                 ("solid", "get_point_coordinates", ("c:s", "1"), 3),

@@ -1,0 +1,137 @@
+object = 'TOUCHSTONE'
+class_name = 'Touchstone'
+
+[[enums]]
+name = 'FrequencyRange'
+values = ['Full', 'Limited']
+
+[[enums]]
+name = 'ExportType'
+values = ['S', 'Y', 'Z']
+
+[[enums]]
+name = 'Format'
+values = [
+    { name = 'MAGNITUDE_PHASE', value = 'MA' },
+    { name = 'DB_PHASE', value = 'DB' },
+    { name = 'REAL_IMAGINARY', value = 'RI' },
+]
+
+[[enums]]
+name = 'FileVersion'
+values = [
+    { name = 'TOUCHSTONE_1', value = 'TS_1.0' },
+    { name = 'TOUCHSTONE_2', value = 'TS_2.0' },
+    { name = 'MDIF_ADS', value = 'MDIF_ADS' },
+    { name = 'MDIF_AWR', value = 'MDIF_AWR' },
+]
+
+[[methods]]
+name = 'Reset'
+record_history = false
+
+[[methods]]
+name = 'FileName'
+py_name = 'set_file_name'
+record_history = false
+description = "Path without the extension. CST adds it, for example .s2p for two ports."
+args = [
+    { name = 'file_path', type = 'str' },
+]
+
+[[methods]]
+name = 'GetFileName'
+py_name = 'get_file_name'
+return_type = 'str'
+description = "Path of the file including its extension."
+
+[[methods]]
+name = 'Impedance'
+py_name = 'set_impedance'
+record_history = false
+description = "Reference impedance, 50 by default."
+args = [
+    { name = 'impedance', type = 'float' },
+]
+
+[[methods]]
+name = 'Renormalize'
+py_name = 'set_renormalize'
+record_history = false
+description = "CST converts the S-parameters to the reference impedance by default. False writes them as they are, but the file still names the reference impedance."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'ExportType'
+py_name = 'set_export_type'
+record_history = false
+args = [
+    { name = 'export_type', type = 'ExportType' },
+]
+
+[[methods]]
+name = 'Format'
+py_name = 'set_format'
+record_history = false
+args = [
+    { name = 'number_format', type = 'Format' },
+]
+
+[[methods]]
+name = 'ExportFileVersion'
+py_name = 'set_file_version'
+record_history = false
+description = "This setting is missing in the CST help."
+args = [
+    { name = 'version', type = 'FileVersion' },
+]
+
+[[methods]]
+name = 'FrequencyRange'
+py_name = 'set_frequency_range'
+record_history = false
+description = "LIMITED also needs set_f_min(), set_f_max() and set_number_of_samples()."
+args = [
+    { name = 'frequency_range', type = 'FrequencyRange' },
+]
+
+[[methods]]
+name = 'Fmin'
+py_name = 'set_f_min'
+record_history = false
+args = [
+    { name = 'frequency', type = 'float' },
+]
+
+[[methods]]
+name = 'Fmax'
+py_name = 'set_f_max'
+record_history = false
+args = [
+    { name = 'frequency', type = 'float' },
+]
+
+[[methods]]
+name = 'SetNSamples'
+py_name = 'set_number_of_samples'
+record_history = false
+description = "0 (default) writes all samples of the simulation."
+args = [
+    { name = 'number', type = 'int' },
+]
+
+[[methods]]
+name = 'UseARResults'
+py_name = 'set_use_ar_results'
+record_history = false
+description = "Exports the results of the AR filter."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Write'
+record_history = false
+description = "Exports the results. They must be calculated before."

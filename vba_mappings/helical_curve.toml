@@ -1,0 +1,101 @@
+# Not in the VBA help, only in the Python commands and the history list of CST 2027
+object = 'HelicalCurve'
+
+[[enums]]
+name = 'Axis'
+values = ['X', 'Y', 'Z']
+
+[[methods]]
+name = 'Reset'
+cache = true
+description = "Only available since CST 2027. CST 2024 has no helices, use AnalyticalCurve there."
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'curve_item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Orientation'
+py_name = 'set_axis'
+cache = true
+description = "The helix starts at the center moved by the radius along y (axis X), z (axis Y) or x (axis Z)."
+args = [
+    { name = 'axis', type = 'Axis' },
+]
+
+[[methods]]
+name = 'CenterX'
+py_name = 'set_center_x'
+cache = true
+args = [
+    { name = 'x', type = 'float' },
+]
+
+[[methods]]
+name = 'CenterY'
+py_name = 'set_center_y'
+cache = true
+args = [
+    { name = 'y', type = 'float' },
+]
+
+[[methods]]
+name = 'CenterZ'
+py_name = 'set_center_z'
+cache = true
+args = [
+    { name = 'z', type = 'float' },
+]
+
+[[methods]]
+name = 'Height'
+py_name = 'set_height'
+cache = true
+description = "Length along the axis. A negative height goes against the axis. CST accepts zero, but then creates a curve without geometry."
+args = [
+    { name = 'height', type = 'float' },
+]
+
+[[methods]]
+name = 'Radius'
+py_name = 'set_radius'
+cache = true
+args = [
+    { name = 'radius', type = 'float' },
+]
+
+[[methods]]
+name = 'Turns'
+py_name = 'set_number_of_turns'
+cache = true
+description = "Fractions of a turn are allowed."
+args = [
+    { name = 'turns', type = 'float' },
+]
+
+[[methods]]
+name = 'TurnDirection'
+py_name = 'set_counterclockwise'
+cache = true
+description = "Turning direction seen from the tip of the axis. With a positive height, counterclockwise (default) is a right-handed helix and clockwise a left-handed one."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Create'
+flush_cache = 'Create HelicalCurve'
+cache = true

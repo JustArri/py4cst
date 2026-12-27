@@ -1,0 +1,123 @@
+object = 'STEP'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'FileName'
+py_name = 'set_file_name'
+cache = true
+description = "Use an absolute path."
+args = [
+    { name = 'file_path', type = 'str' },
+]
+
+[[methods]]
+name = 'Id'
+py_name = 'set_id'
+cache = true
+description = "Number of the import. Use another number for each import of a file with the same name into one project, see get_id()."
+args = [
+    { name = 'id', type = 'int' },
+]
+
+[[methods]]
+name = 'GetId'
+py_name = 'get_id'
+return_type = 'int'
+description = "Lowest number that is not used yet for this file, starting at 1. Imports without set_id() do not count. Only available since CST 2027."
+args = [
+    { name = 'file_path', type = 'str' },
+]
+
+[[methods]]
+name = 'Version'
+py_name = 'set_version'
+cache = true
+description = "Version of the import. CST uses an old one without this setting, which ignores set_scale_to_unit()."
+args = [
+    { name = 'version', type = 'float', default = 11.0 },
+]
+
+[[methods]]
+name = 'ScaleToUnit'
+py_name = 'set_scale_to_unit'
+cache = true
+description = "Converts the size from the unit of the file to the unit of the project. This works only together with set_version(11.0). Otherwise CST takes the numbers as they are, so 2 cm become 2 mm in a project in mm."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Healing'
+py_name = 'set_healing'
+cache = true
+description = "Checks and repairs the imported shapes."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'ImportAttributes'
+py_name = 'set_import_attributes'
+cache = true
+description = "Reads the names and materials of the solids from the file."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'ImportToActiveCoordinateSystem'
+py_name = 'set_import_to_active_coordinate_system'
+cache = true
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'ExportAttributes'
+py_name = 'set_export_attributes'
+cache = true
+description = "Writes the names and materials of the solids to the file."
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'ExportFromActiveCoordinateSystem'
+py_name = 'set_export_from_active_coordinate_system'
+cache = true
+args = [
+    { name = 'flag', type = 'bool', default = true },
+]
+
+[[methods]]
+name = 'Read'
+flush_cache = 'Import STEP'
+cache = true
+description = "Imports the file."
+
+[[methods]]
+name = 'Write'
+py_name = 'write'
+flush_cache = 'Export STEP'
+record_history = false
+description = "Exports one solid."
+args = [
+    { name = 'solid_name', type = 'str' },
+]
+
+[[methods]]
+name = 'WriteAll'
+py_name = 'write_all'
+flush_cache = 'Export STEP'
+record_history = false
+description = "Exports all solids."
+
+[[methods]]
+name = 'WriteSelectedSolids'
+py_name = 'write_selected_solids'
+flush_cache = 'Export STEP'
+record_history = false
+description = "Exports the solids selected in the navigation tree, see Project.select_tree_item()."

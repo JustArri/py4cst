@@ -356,3 +356,12 @@ args = [{ name = 'name', type = 'str' }]
 [[methods]]
 name = 'SliceFolder'
 args = [{ name = 'name', type = 'str' }]
+
+[[methods]]
+name = 'DoesExist'
+py_name = 'does_exist'
+return_type = 'bool'
+description = "Only available since CST 2027."
+args = [
+    { name = 'name', type = 'str' },
+]

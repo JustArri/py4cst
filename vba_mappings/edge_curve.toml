@@ -1,0 +1,29 @@
+# AddEdge is left out: CST 2024 and 2027 use only the picked edges and ignore it
+object = 'EdgeCurve'
+
+[[methods]]
+name = 'Reset'
+cache = true
+
+[[methods]]
+name = 'Name'
+py_name = 'set_name'
+cache = true
+args = [
+    { name = 'curve_item_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Curve'
+py_name = 'set_curve'
+cache = true
+description = "The curve must exist, see Curve.new_curve()."
+args = [
+    { name = 'curve_name', type = 'str' },
+]
+
+[[methods]]
+name = 'Create'
+flush_cache = 'Create EdgeCurve'
+cache = true
+description = "Copies all picked edges into one curve item and clears the picks. Pick the edges first, for example with Pick.pick_edge_from_point(). The solid stays unchanged."

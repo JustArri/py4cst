@@ -516,3 +516,35 @@ args = [
 name = 'GetNextEncounteredIntersection'
 return_type = 'str'
 description = "Next solid found by check_intersection_for(), an empty string after the last one. Only available since CST 2027."
+
+[[methods]]
+name = 'CreateShapeFromFaces'
+py_name = 'create_shape_from_faces'
+cache = true
+flush_cache = 'Solid: CreateShapeFromFaces'
+description = "Copies the picked faces into a new sheet and clears the picks. The original solid stays unchanged."
+args = [
+    { name = 'name', type = 'str' },
+    { name = 'component_name', type = 'str' },
+    { name = 'material_name', type = 'str' },
+]
+
+[[methods]]
+name = 'DoTheseGeometricallyIntersect'
+py_name = 'do_these_geometrically_intersect'
+return_type = 'bool'
+description = "True if the solids overlap, whatever their materials are. Solids that only touch do not count. Only available since CST 2027."
+args = [
+    { name = 'solid1_name', type = 'str' },
+    { name = 'solid2_name', type = 'str' },
+]
+
+[[methods]]
+name = 'MergeSolidsWithSameMaterialName'
+py_name = 'merge_solids_with_same_material_name'
+cache = true
+flush_cache = 'Solid: MergeSolidsWithSameMaterialName'
+description = "Merges all solids that share a material into one solid per material and moves them into the given component. Only available since CST 2027."
+args = [
+    { name = 'component_name', type = 'str' },
+]
