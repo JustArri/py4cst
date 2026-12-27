@@ -635,24 +635,29 @@ args = [{ name = 'flag', type = 'bool', default = true }]
 name = 'Getmax'
 py_name = 'get_max_value'
 return_type = 'float'
+description = "Maximum of the current plot, not always of the whole pattern. After reset() the plot is one polar cut. For the whole pattern, call set_plot_type() with PlotType.THREE_D and then plot() first. The directivity can also be too high on fine meshes, see get_radiation_efficiency()."
 
 [[methods]]
 name = 'Getmin'
 py_name = 'get_min_value'
 return_type = 'float'
+description = "Minimum of the current plot, not always of the whole pattern. After reset() the plot is one polar cut. For the whole pattern, call set_plot_type() with PlotType.THREE_D and then plot() first."
 
 [[methods]]
 name = 'GetMean'
 py_name = 'get_mean_value'
 return_type = 'float'
+description = "Mean of the current plot, not always of the whole pattern. After reset() the plot is one polar cut. For the whole pattern, call set_plot_type() with PlotType.THREE_D and then plot() first."
 
 [[methods]]
 name = 'GetRadiationEfficiency'
 return_type = 'float'
+description = "With the time domain solver, this value can be far too low on fine meshes, because CST measures the radiated power too close to the model. Give the farfield monitor a larger box, see Monitor.set_subvolume()."
 
 [[methods]]
 name = 'GetTotalEfficiency'
 return_type = 'float'
+description = "Can be far too low on fine meshes, see get_radiation_efficiency()."
 
 [[methods]]
 name = 'GetSystemRadiationEfficiency'
@@ -666,6 +671,7 @@ return_type = 'float'
 name = 'GetTRP'
 py_name = 'get_total_radiated_power'
 return_type = 'float'
+description = "Can be far too low on fine meshes, see get_radiation_efficiency()."
 
 [[methods]]
 name = 'GetTotalRCS'
