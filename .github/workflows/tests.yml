@@ -19,7 +19,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        # ubuntu-latest has no Python 3.9 anymore
+        os: [windows-latest, ubuntu-24.04]
         python: ["3.9", "3.11", "3.14"]
     env:
       MPLBACKEND: Agg
